@@ -1,0 +1,33 @@
+﻿clip_id,action,view_true,rep_no,start_s,end_s,expected,judge,correct,shin_ratio,score,recognized,view_pred,depth,knee_min,hip_min,reasons
+TEST_S01_A004_T01_front,A004,front,1,15.3,20.6,OK,OK,True,1.07,42.5,A004,front,0.755,163.5,164.6,
+TEST_S01_A004_T01_front,A004,front,2,21.8,23.5,OK,OK,True,0.99,40.5,A004,front,0.752,169.9,166.7,
+TEST_S01_A004_T01_diag,A004,diag,1,2.1,15.4,OK,NG,False,0.85,63.7,A004,side,0.566,84.8,131.4,몸을 더 낮게 내리세요
+TEST_S01_A004_T01_diag,A004,diag,2,16.8,18.5,OK,OK,True,0.83,73.8,A004,side,0.533,92.5,129.6,
+TEST_S01_A004_T01_diag,A004,diag,3,20.1,21.9,OK,NG,False,0.74,70.8,A004,side,0.609,98.7,138.0,몸을 더 낮게 내리세요
+TEST_S01_A004_T01_diag,A004,diag,4,23.2,24.6,OK,NG,False,0.85,73.7,A004,side,0.576,102.6,131.2,몸을 더 낮게 내리세요
+TEST_S01_A004_T01_side,A004,side,1,10.5,13.5,OK,OK,True,0.97,74.8,A004,side,0.449,65.2,104.8,
+TEST_S01_A004_T01_side,A004,side,2,13.9,16.9,OK,OK,True,0.86,79.4,A004,side,0.469,63.8,102.4,
+TEST_S01_A004_T01_side,A004,side,3,17.4,20.5,OK,OK,True,0.84,73.5,A004,side,0.451,74.8,111.6,
+TEST_S01_A004_T01_side,A004,side,4,21.2,24.0,OK,NG,False,0.79,79.8,A004,side,0.403,55.6,98.9,앞무릎을 너무 깊게 굽혔습니다
+TEST_S01_A008_T01_front,A008,front,1,12.2,14.2,OK,NG,False,0.84,29.0,A004,front,0.54,149.2,138.9,기준 동작과 움직임 흐름이 다릅니다
+TEST_S01_A008_T01_diag,A008,diag,1,6.1,7.5,OK,OK,True,1.0,63.8,A008,diag,0.512,78.6,77.3,
+TEST_S01_A008_T01_diag,A008,diag,2,7.8,9.2,OK,NG,False,1.04,55.8,A008,diag,0.556,77.5,82.0,몸을 더 낮게 내리세요
+TEST_S01_A008_T01_diag,A008,diag,3,9.6,10.5,NG,NG,True,1.01,52.4,A004,diag,0.595,91.4,100.8,몸을 더 낮게 내리세요
+TEST_S01_A008_T01_side,A008,side,1,6.5,7.7,OK,OK,True,1.13,76.6,A008,diag,0.48,61.4,61.9,
+TEST_S01_A008_T01_side,A008,side,2,8.1,9.4,OK,OK,True,1.11,75.5,A008,diag,0.327,38.6,46.3,
+TEST_S01_A008_T01_side,A008,side,3,9.9,11.1,OK,NG,False,1.02,60.5,A008,diag,0.578,81.2,85.3,몸을 더 낮게 내리세요
+TEST_S01_A008_T01_side,A008,side,4,11.6,12.7,OK,NG,False,1.03,17.7,A004,front,0.786,130.2,117.2,기준 동작과 움직임 흐름이 다릅니다 / 몸을 더 낮게 내리세요
+TEST_T05_S03_A001_T01_front,A001,front,1,0.8,5.0,OK,OK,True,0.46,54.6,A001,front,0.231,15.3,4.4,
+TEST_T05_S03_A001_T01_front,A001,front,2,6.2,10.4,OK,OK,True,0.68,47.8,A001,front,0.29,0.9,21.3,
+TEST_EXT_S02_A001_T01_front,A001,front,1,0.6,2.3,OK,CHECK,False,0.28,43.6,A001,front,-0.351,4.2,12.1,관절이 잘못 찍혀 측정할 수 없습니다 (카메라 위치·조명 확인)
+TEST_EXT_S02_A001_T01_front,A001,front,2,3.9,5.6,OK,CHECK,False,0.08,44.6,A001,front,-0.355,41.2,2.3,관절이 잘못 찍혀 측정할 수 없습니다 (카메라 위치·조명 확인)
+TEST_T05_S01_A001_T01_front,A001,front,1,1.5,2.8,OK,NG,False,0.41,39.7,A001,front,-0.048,2.3,0.3,기준 동작과 움직임 흐름이 다릅니다
+TEST_T05_S01_A001_T01_front,A001,front,2,3.0,3.7,OK,OK,True,1.0,44.9,A001,front,0.51,117.9,23.7,
+TEST_T05_S01_A001_T01_front,A001,front,3,9.4,11.4,OK,CHECK,False,0.11,46.8,A001,front,-0.105,8.7,0.3,관절이 잘못 찍혀 측정할 수 없습니다 (카메라 위치·조명 확인)
+TEST_T05_S02_A001_T01_diag,A001,diag,1,2.8,6.1,OK,OK,True,0.7,51.2,A001,diag,-0.044,42.1,13.5,
+TEST_T05_S02_A001_T01_diag,A001,diag,2,7.5,9.6,OK,OK,True,0.5,46.6,A001,front,-0.068,59.1,18.5,
+TEST_HOLD_A001_nojump_diag,A001,diag,1,1.5,5.1,OK,OK,True,0.93,47.8,A001,front,-0.125,2.4,7.5,
+TEST_HOLD_A001_nojump_diag,A001,diag,2,7.1,8.0,OK,OK,True,1.19,41.4,A001,front,0.757,133.5,28.7,
+TEST_HOLD_A001_nojump_diag,A001,diag,3,8.0,10.4,OK,NG,False,0.98,35.9,A001,front,-0.217,3.5,0.0,기준 동작과 움직임 흐름이 다릅니다
+TEST_T05_S01_A001_T01_side,A001,side,1,0.5,1.7,OK,OK,True,1.02,73.3,A001,diag,-0.016,116.5,33.0,
+TEST_T05_S01_A001_T01_side,A001,side,2,5.6,8.1,OK,OK,True,0.96,76.8,A001,diag,-0.007,77.4,30.8,
