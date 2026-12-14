@@ -1,0 +1,52 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>MotionEval · 동작 분석</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script type="importmap">
+    {"imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }}
+  </script>
+</head>
+<body>
+  <!-- 상단 조작 바 -->
+  <header class="bar">
+    <label>추론 서버
+      <select id="server-select" disabled><option>B1에서 연결</option></select>
+    </label>
+    <label>동작
+      <select id="action-select"></select>
+    </label>
+    <button id="start-btn" disabled>분석 시작</button>
+    <button id="stop-btn" disabled>중지</button>
+  </header>
+
+  <!-- 기준 동작 / 실제 동작 -->
+  <main class="panels">
+    <section class="panel">
+      <h2>기준 동작 <span id="ref-info" class="muted"></span></h2>
+      <div id="ref-view" class="view"></div>
+    </section>
+    <section class="panel">
+      <h2>실제 동작</h2>
+      <div id="live-view" class="view placeholder">B3(분석 시작)에서 연결</div>
+    </section>
+  </main>
+
+  <!-- 판정 결과 -->
+  <footer class="result">
+    <span>인식 동작: <b id="r-action">-</b></span>
+    <span>유사도: <b id="r-score">-</b></span>
+    <span>판정: <b id="r-judge">-</b></span>
+    <span>FPS: <b id="r-fps">-</b></span>
+    <span>판정시간: <b id="r-infer">-</b></span>
+    <span>네트워크 지연: <b id="r-latency">-</b></span>
+  </footer>
+
+  <script type="module" src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

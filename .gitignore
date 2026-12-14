@@ -7,3 +7,4 @@ __pycache__/
 hf_cache/
 *.fbx
 *.glb
+db.sqlite3

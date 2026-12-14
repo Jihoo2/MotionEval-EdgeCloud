@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Noto Sans KR", sans-serif; background: #f1f5f9; color: #0f172a;
+       display: flex; flex-direction: column; height: 100vh; }
+
+.bar { display: flex; gap: 16px; align-items: center; padding: 12px 20px; background: #1e3a8a; color: #fff; }
+.bar select, .bar button { margin-left: 6px; padding: 6px 10px; border-radius: 6px; border: none; font-size: 14px; }
+.bar button { background: #fff; color: #1e3a8a; font-weight: 700; cursor: pointer; }
+.bar button:disabled { opacity: .4; cursor: default; }
+
+.panels { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 20px; min-height: 0; }
+.panel { display: flex; flex-direction: column; background: #fff; border-radius: 10px; padding: 10px; min-height: 0; }
+.panel h2 { margin: 0 0 8px; font-size: 16px; }
+.view { flex: 1; border-radius: 8px; background: #0f172a; overflow: hidden; min-height: 0; }
+.placeholder { display: flex; align-items: center; justify-content: center; color: #94a3b8; }
+.muted { color: #64748b; font-weight: 400; font-size: 13px; }
+
+.result { display: flex; gap: 28px; padding: 12px 20px; background: #fff; border-top: 1px solid #e2e8f0; font-size: 15px; }
