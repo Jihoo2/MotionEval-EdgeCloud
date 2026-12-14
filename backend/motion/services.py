@@ -36,6 +36,7 @@ def save_results(sess, summary):
         save_rep(sess, r)
     for key in ("rep_count", "ok_count", "avg_fps", "avg_infer_ms", "avg_latency_ms"):
         setattr(sess, key, summary[key])
+    sess.model = summary.get("model", "")
     sess.status = "DONE"
     sess.save()
 

@@ -34,7 +34,7 @@ async function checkServer() {
   const st = $("server-state");
   try {
     const h = await api(`${serverUrl()}/health`);
-    st.textContent = h.ready ? "연결됨" : "준비 중";
+    st.textContent = h.ready ? `연결됨 · ${h.model ?? ""}` : "준비 중";
     st.className = `state ${h.ready ? "ok" : "bad"}`;
     $("start-btn").disabled = !h.ready || session !== null;
   } catch {

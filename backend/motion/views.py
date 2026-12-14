@@ -94,11 +94,11 @@ class SessionDetailView(APIView):
 
 
 class SessionStatsView(APIView):
-    """B5-2. 추론 서버별 평균 성능 비교 (Jetson vs AWS G5 vs PC)."""
+    """B5-2. 추론 서버·모델별 평균 성능 비교 (PC vs Jetson .pt vs Jetson TensorRT vs AWS G5)."""
 
     def get(self, request):
-        rows = (Session.objects.filter(status="DONE", rep_count__gt=0).values("server")
+        rows = (Session.objects.filter(status="DONE", rep_count__gt=0).values("server", "model")
                 .annotate(sessions=Count("id"), reps=Sum("rep_count"), ok=Sum("ok_count"),
                           fps=Avg("avg_fps"), infer_ms=Avg("avg_infer_ms"), latency_ms=Avg("avg_latency_ms"))
-                .order_by("server"))
+                .order_by("server", "model"))
         return Response(list(rows))

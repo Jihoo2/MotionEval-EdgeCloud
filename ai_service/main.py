@@ -11,12 +11,13 @@ from pydantic import BaseModel
 
 from angles import frame_features
 from evaluate import evaluate_rep
-from pose import decode_jpeg, extract_keypoints, load_model
+from pose import MODEL_PATH, decode_jpeg, extract_keypoints, load_model
 from reference import load_all_templates
 from session import append_frame, is_rep_done, new_session, save_rep
 
 STATE = {"model": None, "templates": {}, "sessions": {}}
-SERVER_NAME = os.getenv("SERVER_NAME", "local")  # 예: jetson, aws-g5
+SERVER_NAME = os.getenv("SERVER_NAME", "local")  # 예: pc, jetson, aws-g5
+MODEL_NAME = os.path.basename(MODEL_PATH)  # 예: yolo11n-pose.pt (PyTorch) / yolo11n-pose.engine (TensorRT)
 
 
 @asynccontextmanager
@@ -74,7 +75,7 @@ def latest_view(sess, keypoints=None):
 @app.get("/health")
 def health():
     """B1. 모델·템플릿 준비 상태."""
-    return {"ready": STATE["model"] is not None, "server": SERVER_NAME,
+    return {"ready": STATE["model"] is not None, "server": SERVER_NAME, "model": MODEL_NAME,
             "templates": {a: list(t) for a, t in STATE["templates"].items()}}
 
 
@@ -133,7 +134,7 @@ def summary(sid: str):
     sess = get_session(sid)
     st = sess.stats
     out = {
-        "server": SERVER_NAME, "action": sess.action, "reps": [with_keyframe(sess, r) for r in sess.reps],
+        "server": SERVER_NAME, "model": MODEL_NAME, "action": sess.action, "reps": [with_keyframe(sess, r) for r in sess.reps],
         "rep_count": len(sess.reps), "ok_count": sum(r["judge"] == "OK" for r in sess.reps),
         "avg_fps": recent_fps(st["arrivals"], n=len(st["arrivals"])),
         "avg_infer_ms": round(float(np.mean(st["infer_ms"])), 1) if st["infer_ms"] else None,

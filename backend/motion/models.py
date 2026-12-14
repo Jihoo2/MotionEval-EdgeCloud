@@ -6,6 +6,7 @@ class Session(models.Model):
     STATUS = [("RUNNING", "분석 중"), ("STOPPING", "저장 중"), ("DONE", "완료"), ("FAILED", "저장 실패")]
 
     server = models.CharField(max_length=20)
+    model = models.CharField(max_length=60, blank=True)  # 추론에 쓴 모델 파일 (.pt / .engine) — B4 저장 때 기록
     action = models.CharField(max_length=10)
     camera_url = models.CharField(max_length=200)
     status = models.CharField(max_length=10, choices=STATUS, default="RUNNING")

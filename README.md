@@ -16,7 +16,7 @@ VICON 모션캡처로 만든 **정석 기준 동작**과 웹캠으로 찍은 **�
 
 | ID | 버튼 | 상태 |
 |---|---|---|
-| B1 | 추론 서버 선택 (Jetson / AWS G5) | ✅ 구현 (PC 서버) |
+| B1 | 추론 서버 선택 (Jetson / AWS G5) | ✅ 구현 (PC 서버 · Jetson 배포 진행 중: [edge/JETSON.md](edge/JETSON.md)) |
 | B2 | 동작 선택 · 기준 동작 3D 재생 | ✅ 구현 |
 | B3 | 분석 시작 (실시간 판정 · 회차 기록 · OK/NG 표시) | ✅ 구현 (IP Webcam · 영상 파일) |
 | B4 | 중지 · 저장 · 라즈베리파이 LED | ✅ 구현 (Celery · PostgreSQL · 가상 LED) |
@@ -37,7 +37,7 @@ MotionEval-EdgeCloud/
 ├── backend/        # Django · DRF · 화면 (templates, static/js)
 ├── ai_service/     # FastAPI 추론 서버 (pose → angles → session → classify · similarity → judge)
 ├── capture/        # 영상(IP Webcam · 파일) → 추론 서버 전송
-├── edge/           # Raspberry Pi LED 서버 (rpi_led.py) · Jetson 배포 (예정)
+├── edge/           # Raspberry Pi LED 서버 (rpi_led.py) · Jetson 배포 안내 (JETSON.md)
 ├── monitoring/     # Prometheus · Grafana (예정)
 ├── deploy/         # Docker · Kubernetes (예정)
 ├── compose.yaml    # PostgreSQL · Redis

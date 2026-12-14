@@ -20,8 +20,8 @@ const num = (v, unit = "") => (v == null ? "-" : `${Math.round(v * 10) / 10}${un
 async function loadStats() {
   const rows = await api("/api/sessions/stats/");
   $("stats-table").innerHTML =
-    "<tr><th>추론 서버</th><th>세션</th><th>회차</th><th>OK 비율</th><th>평균 FPS</th><th>평균 판정시간</th><th>평균 네트워크 지연</th></tr>" +
-    rows.map(r => `<tr><td><b>${r.server}</b></td><td>${r.sessions}</td><td>${r.reps}</td>` +
+    "<tr><th>추론 서버</th><th>모델</th><th>세션</th><th>회차</th><th>OK 비율</th><th>평균 FPS</th><th>평균 판정시간</th><th>평균 네트워크 지연</th></tr>" +
+    rows.map(r => `<tr><td><b>${r.server}</b></td><td>${r.model || "-"}</td><td>${r.sessions}</td><td>${r.reps}</td>` +
       `<td>${num((r.ok / r.reps) * 100, "%")}</td><td>${num(r.fps)}</td>` +
       `<td>${num(r.infer_ms, "ms")}</td><td>${num(r.latency_ms, "ms")}</td></tr>`).join("");
 }
