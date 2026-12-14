@@ -18,7 +18,7 @@ VICON 모션캡처로 만든 **정석 기준 동작**과 웹캠으로 찍은 **�
 |---|---|---|
 | B1 | 추론 서버 선택 (Jetson / AWS G5) | 예정 |
 | B2 | 동작 선택 · 기준 동작 3D 재생 | ✅ 구현 |
-| B3 | 분석 시작 (실시간 판정) | 예정 |
+| B3 | 분석 시작 (실시간 판정) | 🔶 추론 서버 + 영상 파일 테스트 |
 | B4 | 중지 · 저장 · 라즈베리파이 LED | 예정 |
 | B5 | 판정 이력 · 장비별 비교 | 예정 |
 
@@ -35,15 +35,15 @@ MotionEval-EdgeCloud/
 ├── tools/          # 오프라인 도구: GLB → 기준 JSON
 ├── reference/      # 기준 동작 JSON (A001 · A004 · A008)
 ├── backend/        # Django · DRF · 화면 (templates, static/js)
-├── ai_service/     # FastAPI 추론 서버 (예정)
-├── capture/        # IP Webcam → 추론 서버 전송 (예정)
+├── ai_service/     # FastAPI 추론 서버 (pose → angles → session → classify · similarity → judge)
+├── capture/        # 영상(IP Webcam · 파일) → 추론 서버 전송
 ├── edge/           # Raspberry Pi LED · Jetson 배포 (예정)
 ├── monitoring/     # Prometheus · Grafana (예정)
 ├── deploy/         # Docker · Kubernetes (예정)
 └── docs/           # 산출물 문서 · 이미지
 ```
 
-## 5. 실행 방법 (현재: B2)
+## 5. 실행 방법 (현재: B2 · B3 1단계)
 
 ```bash
 # 0) 가상환경
@@ -61,6 +61,15 @@ python manage.py runserver 0.0.0.0:8000
 ```
 
 브라우저: http://localhost:8000/
+
+```bash
+# 3) 추론 서버 (새 터미널)
+pip install -r ai_service/requirements.txt -r capture/requirements.txt
+cd ai_service && SERVER_NAME=pc uvicorn main:app --host 0.0.0.0 --port 8001
+
+# 4) 영상 파일로 B3 테스트 (새 터미널, 프로젝트 루트)
+python capture/capture.py --video <영상.mp4> --action A008
+```
 
 - VICON 원본(GLB·FBX)은 Git에 올리지 않습니다. 기준 JSON만 `reference/`에 커밋합니다.
 - Three.js는 CDN(jsdelivr)에서 불러오므로 인터넷 연결이 필요합니다.
