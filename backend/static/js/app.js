@@ -129,14 +129,33 @@ function updatePanel(latest) {
   $("r-reasons").textContent = rep.reasons.join(" · ");
 }
 
-// ---------- B4. 중지 (지금은 세션 종료만 → B4에서 저장·LED 추가) ----------
+// ---------- B4. 중지 · 저장 · LED ----------
 async function stopSession() {
   const sid = session.id;
   session = null;  // pollLoop 멈춤
-  await api(`/api/sessions/${sid}/stop/`, "POST");
-  showMessage("[분석 시작]을 누르면 분석한 영상이 나옵니다");
   setRunning(false);
+  $("start-btn").disabled = true;  // 저장이 끝날 때까지 새 분석 막기
+  showMessage("저장 중...");
+  try {
+    await api(`/api/sessions/${sid}/stop/`, "POST");
+    const done = await waitDone(sid);
+    showMessage(done ? `저장 완료 · 세션 #${sid} · ${done.rep_count ?? 0}회 중 OK ${done.ok_count ?? 0}회`
+                     : "저장이 늦어지고 있습니다 (Celery Worker가 켜져 있는지 확인)");
+  } catch (e) {
+    showMessage(`중지 실패: ${e.message}`);
+  }
   $("live-info").textContent = "";
+  checkServer();
+}
+
+// 저장(DONE)될 때까지 세션 상태 확인 (최대 15초)
+async function waitDone(sid) {
+  for (let i = 0; i < 30; i++) {
+    const s = await api(`/api/sessions/${sid}/`);
+    if (s.status === "DONE") return s;
+    await new Promise(r => setTimeout(r, 500));
+  }
+  return null;
 }
 
 // 실행 중에는 설정을 못 바꾸게 잠금

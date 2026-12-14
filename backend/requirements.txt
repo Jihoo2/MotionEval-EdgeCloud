@@ -1,2 +1,6 @@
 Django==5.2.*
 djangorestframework==3.16.*
+celery==5.5.*
+redis==5.*
+psycopg[binary]==3.2.*
+requests

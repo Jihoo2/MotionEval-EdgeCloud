@@ -1,0 +1,30 @@
+# 공통 인프라: PostgreSQL · Redis (Django · Celery · FastAPI는 지금은 WSL에서 직접 실행 → 이후 Docker/K8s로 이동)
+name: motioneval
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?.env.example을 .env로 복사하세요}
+      POSTGRES_USER: ${POSTGRES_USER:?.env.example을 .env로 복사하세요}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env.example을 .env로 복사하세요}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"   # 호스트 5433 (기존 로컬 PostgreSQL 5432와 충돌 방지)
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  pg_data:

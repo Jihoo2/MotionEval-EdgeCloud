@@ -8,5 +8,6 @@ urlpatterns = [
     path("references/<str:action_id>/", views.ReferenceView.as_view()),
     path("sessions/", views.SessionCreateView.as_view()),
     path("sessions/active/", views.ActiveSessionView.as_view()),
+    path("sessions/<int:pk>/", views.SessionDetailView.as_view()),
     path("sessions/<int:pk>/stop/", views.SessionStopView.as_view()),
 ]

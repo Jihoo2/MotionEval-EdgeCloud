@@ -9,7 +9,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Session
-from .serializers import SessionSerializer
+from .serializers import SessionDetailSerializer, SessionSerializer
+from .tasks import save_session
 
 
 class IndexView(TemplateView):
@@ -64,10 +65,18 @@ class ActiveSessionView(APIView):
 
 
 class SessionStopView(APIView):
-    """B4-2. 세션을 끝낸다. (지금은 상태만 바꿈 → B4에서 Celery 저장·LED 추가)"""
+    """B4-2. 세션을 끝내고 저장 작업을 Redis에 등록한다 (HTTP 202: 접수만 하고 바로 응답)."""
 
     def post(self, request, pk):
-        sess = get_object_or_404(Session, pk=pk)
-        sess.status, sess.ended_at = "DONE", timezone.now()
+        sess = get_object_or_404(Session, pk=pk, status="RUNNING")
+        sess.status, sess.ended_at = "STOPPING", timezone.now()
         sess.save(update_fields=["status", "ended_at"])
-        return Response(SessionSerializer(sess).data)
+        save_session.apply_async(args=[sess.id], countdown=settings.SAVE_DELAY_S)
+        return Response(SessionSerializer(sess).data, status=status.HTTP_202_ACCEPTED)
+
+
+class SessionDetailView(APIView):
+    """B4-5. 세션 상태와 회차별 결과 (저장 완료 확인용)."""
+
+    def get(self, request, pk):
+        return Response(SessionDetailSerializer(get_object_or_404(Session, pk=pk)).data)

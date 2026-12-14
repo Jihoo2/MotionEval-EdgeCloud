@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Session
+from .models import RepResult, Session
 
 
 class SessionSerializer(serializers.ModelSerializer):
@@ -9,3 +9,13 @@ class SessionSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ["status", "started_at", "ended_at", "rep_count", "ok_count",
                             "avg_fps", "avg_infer_ms", "avg_latency_ms"]
+
+
+class RepResultSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RepResult
+        exclude = ["id", "session"]
+
+
+class SessionDetailSerializer(SessionSerializer):
+    reps = RepResultSerializer(many=True, read_only=True)

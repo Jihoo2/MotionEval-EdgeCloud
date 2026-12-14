@@ -40,12 +40,14 @@ def encode_jpeg(frame):
 
 
 def send_frame(server, sid, jpg, prev_rtt_ms):
-    """프레임을 보내고 (결과, 왕복시간 ms)를 반환한다."""
+    """프레임을 보내고 (결과, 왕복시간 ms)를 반환한다. 세션이 이미 저장·삭제됐으면 (None, None)."""
     headers = {"Content-Type": "image/jpeg"}
     if prev_rtt_ms is not None:
         headers["X-Prev-Rtt-Ms"] = f"{prev_rtt_ms:.1f}"
     t0 = time.perf_counter()
     res = requests.post(f"{server}/analyze/{sid}", data=jpg, headers=headers, timeout=10)
+    if res.status_code == 404:
+        return None, None
     res.raise_for_status()
     return res.json(), (time.perf_counter() - t0) * 1000
 
@@ -82,6 +84,8 @@ def stream_session(django, sess):
     rtt, shown, last_check = None, 0, time.perf_counter()
     while (frame := read_frame(cap)) is not None:
         result, rtt = send_frame(server, sid, encode_jpeg(frame), rtt)
+        if result is None:  # 추론 서버에서 세션이 끝남
+            break
         if result["rep_count"] > shown:
             shown = result["rep_count"]
             print_rep(result["last_rep"])

@@ -19,7 +19,7 @@ VICON 모션캡처로 만든 **정석 기준 동작**과 웹캠으로 찍은 **�
 | B1 | 추론 서버 선택 (Jetson / AWS G5) | ✅ 구현 (PC 서버) |
 | B2 | 동작 선택 · 기준 동작 3D 재생 | ✅ 구현 |
 | B3 | 분석 시작 (실시간 판정) | ✅ 구현 (IP Webcam · 영상 파일) |
-| B4 | 중지 · 저장 · 라즈베리파이 LED | 🔶 중지만 |
+| B4 | 중지 · 저장 · 라즈베리파이 LED | ✅ 구현 (Celery · PostgreSQL · 가상 LED) |
 | B5 | 판정 이력 · 장비별 비교 | 예정 |
 
 버튼별 파이프라인: [docs/06_실행검증및연결도.md](docs/06_실행검증및연결도.md)
@@ -37,13 +37,15 @@ MotionEval-EdgeCloud/
 ├── backend/        # Django · DRF · 화면 (templates, static/js)
 ├── ai_service/     # FastAPI 추론 서버 (pose → angles → session → classify · similarity → judge)
 ├── capture/        # 영상(IP Webcam · 파일) → 추론 서버 전송
-├── edge/           # Raspberry Pi LED · Jetson 배포 (예정)
+├── edge/           # Raspberry Pi LED 서버 (rpi_led.py) · Jetson 배포 (예정)
 ├── monitoring/     # Prometheus · Grafana (예정)
 ├── deploy/         # Docker · Kubernetes (예정)
+├── compose.yaml    # PostgreSQL · Redis
+├── .env.example    # 환경변수 양식 (.env는 Git 제외)
 └── docs/           # 산출물 문서 · 이미지
 ```
 
-## 5. 실행 방법 (현재: B1 · B2 · B3)
+## 5. 실행 방법 (현재: B1 ~ B4)
 
 ```bash
 # 0) 가상환경
@@ -54,20 +56,31 @@ pip install -r backend/requirements.txt numpy
 mkdir -p reference/glb   # GLB 3개(B001_T002 · B008_T002 · B014_T001) 복사, Git 제외
 python tools/build_reference.py --glb-dir reference/glb
 
-# 2) Django 실행
+# 2) PostgreSQL · Redis (Docker) + 환경변수
+cp .env.example .env          # 비밀번호만 바꾸기
+docker compose up -d
+docker compose ps             # postgres · redis 모두 healthy
+
+# 3) Django (터미널: django)
 cd backend
 python manage.py migrate
 python manage.py runserver 0.0.0.0:8000
+
+# 4) Celery Worker (터미널: celery)
+cd backend && celery -A config worker -l info
+
+# 5) 라즈베리파이 LED 서버 — 라즈베리파이 연결 전에는 PC에서 가상 LED (터미널: led, .env에 RPI_URL=http://localhost:5000)
+python edge/rpi_led.py
 ```
 
 브라우저: http://localhost:8000/
 
 ```bash
-# 3) 추론 서버 (새 터미널)
+# 6) 추론 서버 (터미널: ai)
 pip install -r ai_service/requirements.txt -r capture/requirements.txt
 cd ai_service && SERVER_NAME=pc uvicorn main:app --host 0.0.0.0 --port 8001
 
-# 4) 캡처 에이전트 (새 터미널, 프로젝트 루트) → 화면에서 [분석 시작]
+# 7) 캡처 에이전트 (터미널: capture, 프로젝트 루트) → 화면에서 [분석 시작]
 python capture/capture.py
 
 # (화면 없이) 영상 파일로 테스트

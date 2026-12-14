@@ -5,6 +5,19 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
 
+
+def load_env_file(path):
+    """프로젝트 루트 .env를 읽어 환경변수로 넣는다 (이미 있는 값은 덮어쓰지 않음)."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip())
+
+
+load_env_file(PROJECT_DIR / ".env")
+
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 DEBUG = os.getenv("DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",")
@@ -77,3 +90,9 @@ def parse_servers(text):
 
 # 추론 서버 목록 (B1). 브라우저와 캡처 에이전트 둘 다 이 주소로 접속한다.
 INFER_SERVERS = parse_servers(os.getenv("INFER_SERVERS", "pc=http://localhost:8001"))
+
+# ---- B4: Celery · 라즈베리파이 ----
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
+CELERY_TASK_IGNORE_RESULT = True
+RPI_URL = os.getenv("RPI_URL", "")  # 비어 있으면 LED 전송을 건너뜀
+SAVE_DELAY_S = 1.5  # [중지] 후 에이전트가 마지막 프레임을 보낼 시간을 주고 저장 시작

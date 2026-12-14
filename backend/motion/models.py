@@ -19,3 +19,20 @@ class Session(models.Model):
 
     class Meta:
         ordering = ["-id"]
+
+
+class RepResult(models.Model):
+    """회차 1개의 판정 결과."""
+    session = models.ForeignKey(Session, on_delete=models.CASCADE, related_name="reps")
+    rep_no = models.IntegerField()
+    recognized = models.CharField(max_length=10)
+    score = models.FloatField()
+    view = models.CharField(max_length=10)
+    judge = models.CharField(max_length=4)
+    reasons = models.JSONField(default=list)
+    metrics = models.JSONField(default=dict)
+    start_s = models.FloatField()
+    end_s = models.FloatField()
+
+    class Meta:
+        ordering = ["session", "rep_no"]
