@@ -98,12 +98,12 @@ async def analyze(sid: str, request: Request):
     keypoints = None
     if kp is not None:
         xy, conf = kp
-        append_frame(sess, frame_features(xy, conf), time.perf_counter())
-        rep = is_rep_done(sess)
-        if rep:
-            save_rep(sess, evaluate_rep(sess, rep, STATE["templates"]))
         h, w = frame.shape[:2]
         keypoints = np.round(np.column_stack([xy[:, 0] / w, xy[:, 1] / h, conf]), 3).tolist()
+        append_frame(sess, frame_features(xy, conf), time.perf_counter(), data, keypoints)
+        rep = is_rep_done(sess)
+        if rep:
+            save_rep(sess, evaluate_rep(sess, rep, STATE["templates"]), rep)
     rtt = request.headers.get("x-prev-rtt-ms")
     record_stats(sess, (time.perf_counter() - t0) * 1000, float(rtt) if rtt else None)
     sess.latest = latest_view(sess, keypoints)
@@ -119,17 +119,31 @@ def latest(sid: str):
     return {**(sess.latest or latest_view(sess)), "seq": len(sess.stats["arrivals"]), "jpg": jpg}
 
 
+def with_keyframe(sess, rep):
+    """회차 결과에 대표 프레임(JPEG base64 + 관절)을 붙인다."""
+    kf = sess.keyframes.get(rep["rep_no"])
+    if not kf:
+        return {**rep, "keyframe": None, "keypoints": None}
+    return {**rep, "keyframe": base64.b64encode(kf["jpg"]).decode(), "keypoints": kf["keypoints"]}
+
+
 @app.get("/sessions/{sid}/summary")
 def summary(sid: str):
-    """B4. 세션 요약을 반환하고 메모리에서 지운다."""
+    """B4. 세션 요약(회차별 대표 프레임 포함). 저장이 실패해도 다시 가져갈 수 있게 지우지 않는다."""
     sess = get_session(sid)
     st = sess.stats
     out = {
-        "server": SERVER_NAME, "action": sess.action, "reps": sess.reps,
+        "server": SERVER_NAME, "action": sess.action, "reps": [with_keyframe(sess, r) for r in sess.reps],
         "rep_count": len(sess.reps), "ok_count": sum(r["judge"] == "OK" for r in sess.reps),
         "avg_fps": recent_fps(st["arrivals"], n=len(st["arrivals"])),
         "avg_infer_ms": round(float(np.mean(st["infer_ms"])), 1) if st["infer_ms"] else None,
         "avg_latency_ms": round(float(np.mean(st["latency_ms"])), 1) if st["latency_ms"] else None,
     }
-    del STATE["sessions"][sid]
     return out
+
+
+@app.delete("/sessions/{sid}")
+def delete_session(sid: str):
+    """B4. DB 저장이 성공한 세션만 메모리에서 지운다."""
+    STATE["sessions"].pop(sid, None)
+    return {"deleted": sid}

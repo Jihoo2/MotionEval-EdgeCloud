@@ -131,6 +131,7 @@ def run_file(server, sid, video, action, fast):
             time.sleep(max(0.0, 1 / fps - (time.perf_counter() - t0)))
     cap.release()
     s = requests.get(f"{server}/sessions/{sid}/summary", timeout=5).json()
+    requests.delete(f"{server}/sessions/{sid}", timeout=5)
     print(f"\n요약: {s['rep_count']}회 중 OK {s['ok_count']}회 | FPS {s['avg_fps']} | "
           f"판정시간 {s['avg_infer_ms']}ms | 지연 {s['avg_latency_ms']}ms | 서버 {s['server']}")
 

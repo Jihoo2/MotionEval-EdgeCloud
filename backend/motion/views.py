@@ -1,5 +1,6 @@
 """화면과 API View. 클래스 하나가 버튼 단계 하나를 맡는다."""
 from django.conf import settings
+from django.db.models import Avg, Count, Sum
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -16,6 +17,11 @@ from .tasks import save_session
 class IndexView(TemplateView):
     """화면1 동작 분석 페이지."""
     template_name = "index.html"
+
+
+class HistoryView(TemplateView):
+    """화면2 판정 이력 페이지 (B5)."""
+    template_name = "history.html"
 
 
 class ServerListView(APIView):
@@ -42,10 +48,15 @@ class ReferenceView(APIView):
         return FileResponse(open(path, "rb"), content_type="application/json")
 
 
-class SessionCreateView(APIView):
-    """B3-2. 세션을 만든다. 실행 중 세션은 하나만 두므로 이전 세션은 끝낸다."""
+class SessionsView(APIView):
+    """B5-1. 최근 세션 목록 (GET) / B3-2. 세션 만들기 (POST)."""
+
+    def get(self, request):
+        limit = int(request.query_params.get("limit", 50))
+        return Response(SessionSerializer(Session.objects.filter(status__in=["DONE", "FAILED"])[:limit], many=True).data)
 
     def post(self, request):
+        """실행 중 세션은 하나만 두므로 이전 세션은 끝낸다."""
         ser = SessionSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         if ser.validated_data["server"] not in settings.INFER_SERVERS:
@@ -80,3 +91,14 @@ class SessionDetailView(APIView):
 
     def get(self, request, pk):
         return Response(SessionDetailSerializer(get_object_or_404(Session, pk=pk)).data)
+
+
+class SessionStatsView(APIView):
+    """B5-2. 추론 서버별 평균 성능 비교 (Jetson vs AWS G5 vs PC)."""
+
+    def get(self, request):
+        rows = (Session.objects.filter(status="DONE", rep_count__gt=0).values("server")
+                .annotate(sessions=Count("id"), reps=Sum("rep_count"), ok=Sum("ok_count"),
+                          fps=Avg("avg_fps"), infer_ms=Avg("avg_infer_ms"), latency_ms=Avg("avg_latency_ms"))
+                .order_by("server"))
+        return Response(list(rows))

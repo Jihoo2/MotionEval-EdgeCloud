@@ -8,4 +8,5 @@ hf_cache/
 *.fbx
 *.glb
 db.sqlite3
+media/
 *.pt

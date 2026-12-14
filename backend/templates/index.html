@@ -27,6 +27,7 @@
     </label>
     <button id="start-btn" disabled>분석 시작</button>
     <button id="stop-btn" disabled>중지</button>
+    <a class="link-btn" href="/history/">이력 보기</a>
   </header>
 
   <!-- 기준 동작 / 실제 동작 -->
@@ -41,7 +42,9 @@
         <img id="cam" alt="">
         <canvas id="overlay"></canvas>
         <div id="live-msg" class="placeholder">[분석 시작]을 누르면 IP Webcam 영상이 나옵니다</div>
+        <div id="flash" class="flash"></div>
       </div>
+      <ol id="rep-log" class="rep-log"></ol>
     </section>
   </main>
 

@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>MotionEval · 판정 이력</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/history.css' %}">
+</head>
+<body class="scroll">
+  <header class="bar">
+    <b>판정 이력</b>
+    <a class="link-btn" href="/">동작 분석으로</a>
+  </header>
+
+  <!-- 추론 서버별 평균 성능 비교 -->
+  <section class="card">
+    <h2>추론 서버별 비교</h2>
+    <table id="stats-table"></table>
+  </section>
+
+  <main class="history">
+    <!-- 세션 목록 -->
+    <section class="card">
+      <h2>세션 목록 <span class="muted">(행을 누르면 회차 결과)</span></h2>
+      <table id="session-table"></table>
+    </section>
+
+    <!-- 세션 상세 · NG 회차 리뷰 -->
+    <section class="card">
+      <h2>회차 결과 <span id="detail-info" class="muted"></span>
+        <label class="ng-only"><input type="checkbox" id="ng-only" checked> NG만 보기</label>
+      </h2>
+      <div id="rep-cards" class="rep-cards"><p class="muted">왼쪽에서 세션을 고르세요.</p></div>
+    </section>
+  </main>
+
+  <script type="module" src="{% static 'js/history.js' %}"></script>
+</body>
+</html>

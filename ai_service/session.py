@@ -10,6 +10,7 @@ import numpy as np
 ENTER, NEED, EXIT = 0.85, 0.80, 0.92
 MIN_REP_S = 0.4
 MIN_STAND_FRAMES = 15  # 서 있는 다리 길이를 추정하기 전 최소 프레임 수
+KEEP_JPG_FRAMES = 300  # 대표 프레임을 고르기 위해 최근 10초(30fps) 프레임 이미지만 보관 (메모리 제한)
 
 
 @dataclass
@@ -21,6 +22,7 @@ class Session:
     stats: dict = field(default_factory=lambda: {"arrivals": [], "infer_ms": [], "latency_ms": []})
     latest: dict | None = None  # 화면 표시용 최신 결과
     latest_jpg: bytes | None = None  # 최신 결과를 낸 프레임
+    keyframes: dict = field(default_factory=dict)  # 회차 번호 → 대표 프레임 {jpg, keypoints}
 
 
 def new_session(action):
@@ -28,9 +30,11 @@ def new_session(action):
     return Session(action=action)
 
 
-def append_frame(sess, feat, t):
-    """프레임 특징을 세션에 쌓는다."""
-    sess.frames.append({**feat, "t": t})
+def append_frame(sess, feat, t, jpg=None, keypoints=None):
+    """프레임 특징(+ 이미지·관절)을 세션에 쌓는다. 오래된 프레임의 이미지는 지운다."""
+    sess.frames.append({**feat, "t": t, "jpg": jpg, "kp": keypoints})
+    if len(sess.frames) > KEEP_JPG_FRAMES:
+        sess.frames[-KEEP_JPG_FRAMES - 1]["jpg"] = None
 
 
 def standing_leg(frames):
@@ -81,8 +85,17 @@ def split_reps(frames):
     return reps
 
 
-def save_rep(sess, result):
-    """회차 판정 결과를 저장한다."""
+def lowest_frame(rep):
+    """1회 구간에서 가장 낮게 내려간 프레임 (다리 높이 최소) = 대표 프레임."""
+    with_img = [f for f in rep if f.get("jpg") and np.isfinite(f["leg"])]
+    return min(with_img, key=lambda f: f["leg"]) if with_img else None
+
+
+def save_rep(sess, result, rep):
+    """회차 판정 결과와 대표 프레임을 저장한다."""
     result["rep_no"] = len(sess.reps) + 1
     sess.reps.append(result)
+    key = lowest_frame(rep)
+    if key:
+        sess.keyframes[result["rep_no"]] = {"jpg": key["jpg"], "keypoints": key["kp"]}
     return result

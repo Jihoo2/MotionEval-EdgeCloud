@@ -1,8 +1,10 @@
 """B4 저장 단계: FastAPI 요약 가져오기 → DB 저장 → 라즈베리파이 LED. 함수 하나가 한 단계."""
+import base64
 import logging
 
 import requests
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import transaction
 
 from .models import RepResult
@@ -19,15 +21,28 @@ def fetch_summary(sess):
     return res.json()
 
 
+def save_rep(sess, r):
+    """회차 결과 1개와 대표 프레임 이미지를 저장한다."""
+    rep = RepResult(session=sess, keypoints=r.get("keypoints"), **{k: r[k] for k in REP_FIELDS})
+    if r.get("keyframe"):
+        rep.keyframe.save(f"s{sess.id}_r{r['rep_no']}.jpg", ContentFile(base64.b64decode(r["keyframe"])), save=False)
+    rep.save()
+
+
 @transaction.atomic
 def save_results(sess, summary):
     """세션 평균값과 회차별 결과를 저장한다."""
-    RepResult.objects.bulk_create(
-        [RepResult(session=sess, **{k: r[k] for k in REP_FIELDS}) for r in summary["reps"]])
+    for r in summary["reps"]:
+        save_rep(sess, r)
     for key in ("rep_count", "ok_count", "avg_fps", "avg_infer_ms", "avg_latency_ms"):
         setattr(sess, key, summary[key])
     sess.status = "DONE"
     sess.save()
+
+
+def delete_remote(sess):
+    """저장이 끝난 세션을 추론 서버 메모리에서 지운다."""
+    requests.delete(f"{settings.INFER_SERVERS[sess.server]}/sessions/{sess.id}", timeout=5)
 
 
 def send_led(success):

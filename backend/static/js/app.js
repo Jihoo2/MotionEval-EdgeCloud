@@ -87,6 +87,7 @@ async function startSession() {
     if (session) await stopSession();
     return alert(`분석을 시작하지 못했습니다: ${e.message}`);
   }
+  resetPanel();
   showMessage("영상 기다리는 중 (캡처 에이전트가 켜져 있는지 확인)");
   setRunning(true);
   $("live-info").textContent = `세션 #${session.id} · ${session.server}`;
@@ -115,8 +116,35 @@ function actionLabel(id) {
   return actions.find(a => a.id === id)?.label ?? id;
 }
 
+let lastRepNo = 0;
+
+// 새 분석 시작 시 결과 패널·회차 기록 비우기
+function resetPanel() {
+  lastRepNo = 0;
+  $("rep-log").innerHTML = "";
+  ["r-action", "r-score", "r-judge", "r-reps", "r-fps", "r-infer", "r-latency"].forEach(id => $(id).textContent = "-");
+  $("r-judge").className = "";
+  $("r-reasons").textContent = "";
+}
+
+// 회차가 끝날 때마다: 기록 한 줄 추가 + 영상 위에 OK/NG 잠깐 표시
+function onNewRep(rep) {
+  const li = document.createElement("li");
+  li.innerHTML = `<span>${rep.rep_no}회</span><b class="${rep.judge}">${rep.judge}</b>` +
+    `<span>${rep.score}점</span><span class="why">${rep.reasons.join(" · ") || "-"}</span>`;
+  $("rep-log").prepend(li);
+  const flash = $("flash");
+  flash.textContent = rep.judge;
+  flash.className = `flash ${rep.judge} show`;
+  setTimeout(() => flash.classList.remove("show"), 900);
+}
+
 function updatePanel(latest) {
   const rep = latest.last_rep;
+  if (rep && rep.rep_no !== lastRepNo) {
+    lastRepNo = rep.rep_no;
+    onNewRep(rep);
+  }
   $("r-reps").textContent = latest.rep_count;
   $("r-fps").textContent = latest.fps || "-";
   $("r-infer").textContent = latest.infer_ms != null ? `${latest.infer_ms}ms` : "-";
@@ -139,8 +167,9 @@ async function stopSession() {
   try {
     await api(`/api/sessions/${sid}/stop/`, "POST");
     const done = await waitDone(sid);
-    showMessage(done ? `저장 완료 · 세션 #${sid} · ${done.rep_count ?? 0}회 중 OK ${done.ok_count ?? 0}회`
-                     : "저장이 늦어지고 있습니다 (Celery Worker가 켜져 있는지 확인)");
+    showMessage(!done ? "저장이 늦어지고 있습니다 (Celery Worker가 켜져 있는지 확인)"
+      : done.status === "FAILED" ? `저장 실패 · 세션 #${sid} (Celery 터미널 확인)`
+      : `저장 완료 · 세션 #${sid} · ${done.rep_count ?? 0}회 중 OK ${done.ok_count ?? 0}회`);
   } catch (e) {
     showMessage(`중지 실패: ${e.message}`);
   }
@@ -148,11 +177,11 @@ async function stopSession() {
   checkServer();
 }
 
-// 저장(DONE)될 때까지 세션 상태 확인 (최대 15초)
+// 저장이 끝날 때까지(DONE 또는 FAILED) 세션 상태 확인 (최대 15초)
 async function waitDone(sid) {
   for (let i = 0; i < 30; i++) {
     const s = await api(`/api/sessions/${sid}/`);
-    if (s.status === "DONE") return s;
+    if (s.status === "DONE" || s.status === "FAILED") return s;
     await new Promise(r => setTimeout(r, 500));
   }
   return null;

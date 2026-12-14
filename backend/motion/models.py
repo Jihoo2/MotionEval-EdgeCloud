@@ -3,7 +3,7 @@ from django.db import models
 
 
 class Session(models.Model):
-    STATUS = [("RUNNING", "분석 중"), ("STOPPING", "저장 중"), ("DONE", "완료")]
+    STATUS = [("RUNNING", "분석 중"), ("STOPPING", "저장 중"), ("DONE", "완료"), ("FAILED", "저장 실패")]
 
     server = models.CharField(max_length=20)
     action = models.CharField(max_length=10)
@@ -33,6 +33,8 @@ class RepResult(models.Model):
     metrics = models.JSONField(default=dict)
     start_s = models.FloatField()
     end_s = models.FloatField()
+    keyframe = models.FileField(upload_to="keyframes/", blank=True)  # 대표 프레임 (가장 낮게 내려간 순간)
+    keypoints = models.JSONField(null=True, blank=True)  # 대표 프레임의 관절 [[x(0~1), y(0~1), conf] × 17]
 
     class Meta:
         ordering = ["session", "rep_no"]
