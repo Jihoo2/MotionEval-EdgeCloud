@@ -1,14 +1,27 @@
-"""화면과 API View. 함수(클래스) 하나가 버튼 단계 하나를 맡는다."""
+"""화면과 API View. 클래스 하나가 버튼 단계 하나를 맡는다."""
 from django.conf import settings
 from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.views.generic import TemplateView
+from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from .models import Session
+from .serializers import SessionSerializer
 
 
 class IndexView(TemplateView):
     """화면1 동작 분석 페이지."""
     template_name = "index.html"
+
+
+class ServerListView(APIView):
+    """B1. 추론 서버 목록을 반환한다."""
+
+    def get(self, request):
+        return Response([{"name": n, "url": u} for n, u in settings.INFER_SERVERS.items()])
 
 
 class ActionListView(APIView):
@@ -26,3 +39,35 @@ class ReferenceView(APIView):
         if action_id not in settings.ACTIONS or not path.exists():
             raise Http404("기준 동작 파일이 없습니다.")
         return FileResponse(open(path, "rb"), content_type="application/json")
+
+
+class SessionCreateView(APIView):
+    """B3-2. 세션을 만든다. 실행 중 세션은 하나만 두므로 이전 세션은 끝낸다."""
+
+    def post(self, request):
+        ser = SessionSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        if ser.validated_data["server"] not in settings.INFER_SERVERS:
+            return Response({"detail": "알 수 없는 추론 서버입니다."}, status=status.HTTP_400_BAD_REQUEST)
+        Session.objects.filter(status="RUNNING").update(status="DONE", ended_at=timezone.now())
+        return Response(SessionSerializer(ser.save()).data, status=status.HTTP_201_CREATED)
+
+
+class ActiveSessionView(APIView):
+    """B3-5. 캡처 에이전트용: 실행 중 세션과 추론 서버 주소. 없으면 204."""
+
+    def get(self, request):
+        sess = Session.objects.filter(status="RUNNING").first()
+        if sess is None:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response({**SessionSerializer(sess).data, "server_url": settings.INFER_SERVERS[sess.server]})
+
+
+class SessionStopView(APIView):
+    """B4-2. 세션을 끝낸다. (지금은 상태만 바꿈 → B4에서 Celery 저장·LED 추가)"""
+
+    def post(self, request, pk):
+        sess = get_object_or_404(Session, pk=pk)
+        sess.status, sess.ended_at = "DONE", timezone.now()
+        sess.save(update_fields=["status", "ended_at"])
+        return Response(SessionSerializer(sess).data)

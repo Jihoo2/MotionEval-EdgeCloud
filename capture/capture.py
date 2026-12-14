@@ -1,8 +1,9 @@
-"""캡처 에이전트 (PC): 영상(IP Webcam 또는 파일) 프레임을 추론 서버로 보낸다.
+"""캡처 에이전트 (PC): 영상 프레임을 추론 서버로 보낸다.
 
-지금(B3 1단계): 영상 파일로 테스트 — 세션 시작도 직접 한다.
+에이전트 모드 (B3 2단계, 기본): Django의 실행 중 세션을 기다렸다가, 세션의 IP Webcam 영상을 세션의 추론 서버로 보낸다.
+    python capture/capture.py
+파일 테스트 모드 (B3 1단계): 영상 파일로 세션을 직접 시작해 결과를 출력한다.
     python capture/capture.py --video <mp4> --action A008
-다음(B3 2단계): Django에서 실행 중 세션을 받아오고 IP Webcam(--url)을 읽는다.
 """
 import argparse
 import time
@@ -12,19 +13,16 @@ import requests
 
 JPEG_QUALITY = 80
 SEND_WIDTH = 640  # 전송 전 가로 크기 (네트워크 부담 줄이기)
+POLL_S = 0.5  # 세션 확인 간격
+CHECK_EVERY_S = 1.0  # 스트리밍 중 세션이 끝났는지 확인하는 간격
 
 
-def start_session(server, sid, action):
-    """추론 서버에 세션 시작을 요청한다."""
-    requests.post(f"{server}/sessions/{sid}/start", json={"action": action}, timeout=5).raise_for_status()
-
-
+# ---------- 공통 ----------
 def open_source(src):
-    """영상 파일 또는 IP Webcam 주소를 연다."""
+    """영상 파일 또는 IP Webcam 주소를 연다. 카메라는 버퍼를 1장으로 줄여 지연을 막는다."""
     cap = cv2.VideoCapture(src)
-    if not cap.isOpened():
-        raise SystemExit(f"영상을 열 수 없습니다: {src}")
-    return cap
+    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    return cap if cap.isOpened() else None
 
 
 def read_frame(cap):
@@ -55,21 +53,68 @@ def send_frame(server, sid, jpg, prev_rtt_ms):
 def print_rep(rep):
     """새 회차 판정 결과를 한 줄로 출력한다."""
     m = rep["metrics"]
-    print(f"[{rep['rep_no']:>2}회 {rep['start_s']:>5}~{rep['end_s']:>5}s] {rep['judge']} | 인식 {rep['recognized']} | 유사도 {rep['score']} | "
-          f"시점 {rep['view']} | 깊이 {m['depth']} · 무릎 {m['knee_min']}° · 고관절 {m['hip_min']}° | "
-          f"{' / '.join(rep['reasons']) or '-'}")
+    print(f"[{rep['rep_no']:>2}회 {rep['start_s']:>5}~{rep['end_s']:>5}s] {rep['judge']} | 인식 {rep['recognized']} | "
+          f"유사도 {rep['score']} | 시점 {rep['view']} | 깊이 {m['depth']} · 무릎 {m['knee_min']}° · "
+          f"고관절 {m['hip_min']}° | {' / '.join(rep['reasons']) or '-'}")
 
 
-def print_summary(server, sid):
-    """세션 요약을 출력한다."""
-    s = requests.get(f"{server}/sessions/{sid}/summary", timeout=5).json()
-    print(f"\n요약: {s['rep_count']}회 중 OK {s['ok_count']}회 | FPS {s['avg_fps']} | "
-          f"판정시간 {s['avg_infer_ms']}ms | 지연 {s['avg_latency_ms']}ms | 서버 {s['server']}")
+# ---------- 에이전트 모드 (B3 2단계) ----------
+def get_active_session(django):
+    """Django에서 실행 중 세션을 가져온다. 없으면 None."""
+    res = requests.get(f"{django}/api/sessions/active/", timeout=3)
+    return res.json() if res.status_code == 200 else None
 
 
-def run(server, sid, src, fast):
-    """영상 끝까지 프레임을 보내고, 회차 결과가 나올 때마다 출력한다."""
-    cap = open_source(src)
+def still_active(django, sid):
+    """세션이 아직 실행 중인지 확인한다."""
+    sess = get_active_session(django)
+    return sess is not None and sess["id"] == sid
+
+
+def stream_session(django, sess):
+    """세션이 끝날 때까지 IP Webcam 프레임을 추론 서버로 보낸다."""
+    sid, server = str(sess["id"]), sess["server_url"]
+    cap = open_source(sess["camera_url"])
+    if cap is None:
+        print(f"[세션 {sid}] IP Webcam을 열 수 없습니다: {sess['camera_url']}")
+        return time.sleep(2)
+    print(f"[세션 {sid}] 시작 → {server} ({sess['action']})")
+    rtt, shown, last_check = None, 0, time.perf_counter()
+    while (frame := read_frame(cap)) is not None:
+        result, rtt = send_frame(server, sid, encode_jpeg(frame), rtt)
+        if result["rep_count"] > shown:
+            shown = result["rep_count"]
+            print_rep(result["last_rep"])
+        if time.perf_counter() - last_check > CHECK_EVERY_S:
+            last_check = time.perf_counter()
+            if not still_active(django, sess["id"]):
+                break
+    cap.release()
+    print(f"[세션 {sid}] 종료")
+
+
+def run_agent(django):
+    """실행 중 세션을 기다렸다가 스트리밍하는 것을 계속 반복한다."""
+    print(f"캡처 에이전트 대기 중 (Django: {django})")
+    while True:
+        try:
+            sess = get_active_session(django)
+            if sess:
+                stream_session(django, sess)
+            else:
+                time.sleep(POLL_S)
+        except requests.RequestException as e:
+            print(f"연결 오류: {e}")
+            time.sleep(2)
+
+
+# ---------- 파일 테스트 모드 (B3 1단계) ----------
+def run_file(server, sid, video, action, fast):
+    """영상 파일을 끝까지 보내고 회차 결과와 요약을 출력한다."""
+    requests.post(f"{server}/sessions/{sid}/start", json={"action": action}, timeout=5).raise_for_status()
+    cap = open_source(video)
+    if cap is None:
+        raise SystemExit(f"영상을 열 수 없습니다: {video}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 30
     shown, rtt = 0, None
     while (frame := read_frame(cap)) is not None:
@@ -81,19 +126,26 @@ def run(server, sid, src, fast):
         if not fast:  # 실제 카메라처럼 영상 FPS에 맞춰 보냄 (1회 길이 판단이 시간 기준이라 기본값)
             time.sleep(max(0.0, 1 / fps - (time.perf_counter() - t0)))
     cap.release()
+    s = requests.get(f"{server}/sessions/{sid}/summary", timeout=5).json()
+    print(f"\n요약: {s['rep_count']}회 중 OK {s['ok_count']}회 | FPS {s['avg_fps']} | "
+          f"판정시간 {s['avg_infer_ms']}ms | 지연 {s['avg_latency_ms']}ms | 서버 {s['server']}")
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--server", default="http://localhost:8001")
-    p.add_argument("--video", required=True, help="영상 파일 경로 또는 IP Webcam 주소")
-    p.add_argument("--action", required=True, choices=["A001", "A008", "A004"])
+    p.add_argument("--django", default="http://localhost:8000", help="에이전트 모드: Django 주소")
+    p.add_argument("--video", help="파일 테스트 모드: 영상 파일 경로")
+    p.add_argument("--action", choices=["A001", "A008", "A004"], help="파일 테스트 모드: 동작")
+    p.add_argument("--server", default="http://localhost:8001", help="파일 테스트 모드: 추론 서버")
     p.add_argument("--session", default="test")
-    p.add_argument("--fast", action="store_true", help="기다리지 않고 최대 속도로 보내기 (처리량 측정용)")
+    p.add_argument("--fast", action="store_true", help="파일 테스트 모드: 기다리지 않고 최대 속도로 보내기")
     a = p.parse_args()
-    start_session(a.server, a.session, a.action)
-    run(a.server, a.session, a.video, a.fast)
-    print_summary(a.server, a.session)
+    if a.video:
+        if not a.action:
+            p.error("--video를 쓸 때는 --action이 필요합니다")
+        run_file(a.server, a.session, a.video, a.action, a.fast)
+    else:
+        run_agent(a.django)
 
 
 if __name__ == "__main__":

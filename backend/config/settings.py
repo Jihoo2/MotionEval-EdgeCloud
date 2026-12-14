@@ -68,3 +68,12 @@ ACTIONS = {
     "A008": "스쿼트 점프",
     "A004": "런지",
 }
+
+
+def parse_servers(text):
+    """"pc=http://localhost:8001,jetson=http://192.168.0.20:8001" → {"pc": "...", "jetson": "..."}"""
+    return dict(item.strip().split("=", 1) for item in text.split(",") if "=" in item)
+
+
+# 추론 서버 목록 (B1). 브라우저와 캡처 에이전트 둘 다 이 주소로 접속한다.
+INFER_SERVERS = parse_servers(os.getenv("INFER_SERVERS", "pc=http://localhost:8001"))

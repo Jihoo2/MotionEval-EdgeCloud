@@ -20,6 +20,7 @@ class Session:
     state: dict = field(default_factory=lambda: {"in_rep": False, "start": 0, "low": 1.0, "last_stand": 0})
     stats: dict = field(default_factory=lambda: {"arrivals": [], "infer_ms": [], "latency_ms": []})
     latest: dict | None = None  # 화면 표시용 최신 결과
+    latest_jpg: bytes | None = None  # 최신 결과를 낸 프레임
 
 
 def new_session(action):

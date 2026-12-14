@@ -16,10 +16,10 @@ VICON 모션캡처로 만든 **정석 기준 동작**과 웹캠으로 찍은 **�
 
 | ID | 버튼 | 상태 |
 |---|---|---|
-| B1 | 추론 서버 선택 (Jetson / AWS G5) | 예정 |
+| B1 | 추론 서버 선택 (Jetson / AWS G5) | ✅ 구현 (PC 서버) |
 | B2 | 동작 선택 · 기준 동작 3D 재생 | ✅ 구현 |
-| B3 | 분석 시작 (실시간 판정) | 🔶 추론 서버 + 영상 파일 테스트 |
-| B4 | 중지 · 저장 · 라즈베리파이 LED | 예정 |
+| B3 | 분석 시작 (실시간 판정) | ✅ 구현 (IP Webcam · 영상 파일) |
+| B4 | 중지 · 저장 · 라즈베리파이 LED | 🔶 중지만 |
 | B5 | 판정 이력 · 장비별 비교 | 예정 |
 
 버튼별 파이프라인: [docs/06_실행검증및연결도.md](docs/06_실행검증및연결도.md)
@@ -32,7 +32,7 @@ VICON 모션캡처로 만든 **정석 기준 동작**과 웹캠으로 찍은 **�
 
 ```text
 MotionEval-EdgeCloud/
-├── tools/          # 오프라인 도구: GLB → 기준 JSON
+├── tools/          # 오프라인 도구: GLB → 기준 JSON, 가짜 IP Webcam(영상 파일 → MJPEG)
 ├── reference/      # 기준 동작 JSON (A001 · A004 · A008)
 ├── backend/        # Django · DRF · 화면 (templates, static/js)
 ├── ai_service/     # FastAPI 추론 서버 (pose → angles → session → classify · similarity → judge)
@@ -43,7 +43,7 @@ MotionEval-EdgeCloud/
 └── docs/           # 산출물 문서 · 이미지
 ```
 
-## 5. 실행 방법 (현재: B2 · B3 1단계)
+## 5. 실행 방법 (현재: B1 · B2 · B3)
 
 ```bash
 # 0) 가상환경
@@ -67,9 +67,16 @@ python manage.py runserver 0.0.0.0:8000
 pip install -r ai_service/requirements.txt -r capture/requirements.txt
 cd ai_service && SERVER_NAME=pc uvicorn main:app --host 0.0.0.0 --port 8001
 
-# 4) 영상 파일로 B3 테스트 (새 터미널, 프로젝트 루트)
+# 4) 캡처 에이전트 (새 터미널, 프로젝트 루트) → 화면에서 [분석 시작]
+python capture/capture.py
+
+# (화면 없이) 영상 파일로 테스트
 python capture/capture.py --video <영상.mp4> --action A008
 ```
+
+- 추론 서버 목록: `INFER_SERVERS="pc=http://localhost:8001,jetson=http://<Jetson IP>:8001"` 환경변수로 Django 실행
+- 휴대폰 IP Webcam 앱 → 서버 시작 → 화면의 IP·포트 칸에 입력 (PC와 같은 와이파이)
+- 휴대폰 없이 기존 영상으로 화면 테스트: `python tools/fake_ipcam.py --video <영상.mp4>` → IP 칸 `127.0.0.1`, 포트 `8090`
 
 - VICON 원본(GLB·FBX)은 Git에 올리지 않습니다. 기준 JSON만 `reference/`에 커밋합니다.
 - Three.js는 CDN(jsdelivr)에서 불러오므로 인터넷 연결이 필요합니다.

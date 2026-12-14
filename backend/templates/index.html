@@ -16,7 +16,11 @@
   <!-- 상단 조작 바 -->
   <header class="bar">
     <label>추론 서버
-      <select id="server-select" disabled><option>B1에서 연결</option></select>
+      <select id="server-select"></select>
+      <span id="server-state" class="state">확인 중</span>
+    </label>
+    <label>IP Webcam
+      <span class="addr">http://<input id="cam-ip" value="192.168.40.150" spellcheck="false">:<input id="cam-port" value="8080">/video</span>
     </label>
     <label>동작
       <select id="action-select"></select>
@@ -32,8 +36,12 @@
       <div id="ref-view" class="view"></div>
     </section>
     <section class="panel">
-      <h2>실제 동작</h2>
-      <div id="live-view" class="view placeholder">B3(분석 시작)에서 연결</div>
+      <h2>실제 동작 <span id="live-info" class="muted"></span></h2>
+      <div id="live-view" class="view stage">
+        <img id="cam" alt="">
+        <canvas id="overlay"></canvas>
+        <div id="live-msg" class="placeholder">[분석 시작]을 누르면 IP Webcam 영상이 나옵니다</div>
+      </div>
     </section>
   </main>
 
@@ -42,9 +50,11 @@
     <span>인식 동작: <b id="r-action">-</b></span>
     <span>유사도: <b id="r-score">-</b></span>
     <span>판정: <b id="r-judge">-</b></span>
+    <span>회차: <b id="r-reps">-</b></span>
     <span>FPS: <b id="r-fps">-</b></span>
     <span>판정시간: <b id="r-infer">-</b></span>
     <span>네트워크 지연: <b id="r-latency">-</b></span>
+    <span class="reasons" id="r-reasons"></span>
   </footer>
 
   <script type="module" src="{% static 'js/app.js' %}"></script>

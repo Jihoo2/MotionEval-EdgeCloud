@@ -1,4 +1,5 @@
 """FastAPI 추론 서버 (Jetson · AWS G5 공통). 라우팅만 하고 처리는 각 모듈에 맡긴다."""
+import base64
 import os
 import time
 from contextlib import asynccontextmanager
@@ -91,7 +92,8 @@ async def analyze(sid: str, request: Request):
     """B3-7. 프레임 1장 분석: 관절 추출 → 각도 → 누적 → (1회 끝나면) 분류·비교·판정."""
     sess = get_session(sid)
     t0 = time.perf_counter()
-    frame = decode_jpeg(await request.body())
+    data = await request.body()
+    frame = decode_jpeg(data)
     kp = extract_keypoints(STATE["model"], frame)
     keypoints = None
     if kp is not None:
@@ -105,14 +107,16 @@ async def analyze(sid: str, request: Request):
     rtt = request.headers.get("x-prev-rtt-ms")
     record_stats(sess, (time.perf_counter() - t0) * 1000, float(rtt) if rtt else None)
     sess.latest = latest_view(sess, keypoints)
+    sess.latest_jpg = data  # 화면에는 분석한 바로 그 프레임을 보여 줌 (관절과 영상 시점 일치)
     return sess.latest
 
 
 @app.get("/sessions/{sid}/latest")
 def latest(sid: str):
-    """B3-8. 브라우저가 0.2초마다 가져가는 최신 결과."""
+    """B3-8. 브라우저가 계속 가져가는 최신 결과 + 그 결과를 낸 프레임(JPEG base64)."""
     sess = get_session(sid)
-    return sess.latest or latest_view(sess)
+    jpg = base64.b64encode(sess.latest_jpg).decode() if sess.latest_jpg else None
+    return {**(sess.latest or latest_view(sess)), "seq": len(sess.stats["arrivals"]), "jpg": jpg}
 
 
 @app.get("/sessions/{sid}/summary")

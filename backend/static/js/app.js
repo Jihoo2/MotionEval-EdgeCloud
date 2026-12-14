@@ -1,40 +1,163 @@
-// 화면1 동작 분석 — 버튼별 함수
+// 화면1 동작 분석 — 버튼별 함수 (B1 서버 선택 · B2 동작 선택 · B3 분석 시작 · B4 중지)
 import { initScene, playReference } from "./three_view.js";
+import { showFrame, showMessage } from "./live_view.js";
 
-const actionSelect = document.getElementById("action-select");
-const refInfo = document.getElementById("ref-info");
+const $ = id => document.getElementById(id);
+const POLL_GAP_MS = 15;  // 응답을 받자마자 다음 요청 (사이 간격만 조금)
+let servers = [], actions = [], session = null;
 
 // API 요청 공통 (JSON 반환, 실패 시 에러)
-async function getJson(url) {
-  const res = await fetch(url);
+async function api(url, method = "GET", body = null) {
+  const res = await fetch(url, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : null,
+  });
   if (!res.ok) throw new Error(`${url} → ${res.status}`);
-  return res.json();
+  return res.status === 204 ? null : res.json();
 }
 
-// B2-1. 동작 목록 불러오기
+// ---------- B1. 추론 서버 선택 ----------
+async function loadServers() {
+  servers = await api("/api/servers/");
+  $("server-select").innerHTML = servers.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+  const saved = localStorage.getItem("server");
+  if (servers.some(s => s.name === saved)) $("server-select").value = saved;
+}
+
+function serverUrl() {
+  return servers.find(s => s.name === $("server-select").value).url;
+}
+
+async function checkServer() {
+  localStorage.setItem("server", $("server-select").value);
+  const st = $("server-state");
+  try {
+    const h = await api(`${serverUrl()}/health`);
+    st.textContent = h.ready ? "연결됨" : "준비 중";
+    st.className = `state ${h.ready ? "ok" : "bad"}`;
+    $("start-btn").disabled = !h.ready || session !== null;
+  } catch {
+    st.textContent = "연결 안 됨";
+    st.className = "state bad";
+    $("start-btn").disabled = true;
+  }
+}
+
+// ---------- B2. 동작 선택 · 기준 재생 ----------
 async function loadActions() {
-  const actions = await getJson("/api/actions/");
-  actionSelect.innerHTML = actions.map(a => `<option value="${a.id}">${a.label}</option>`).join("");
+  actions = await api("/api/actions/");
+  $("action-select").innerHTML = actions.map(a => `<option value="${a.id}">${a.label}</option>`).join("");
 }
 
-// B2-2. 선택한 동작의 기준 JSON 불러와 재생
 async function loadReference() {
   try {
-    const ref = await getJson(`/api/references/${actionSelect.value}/`);
-    refInfo.textContent = `${ref.glb} · ${ref.n_frames}프레임 · ${ref.fps}fps`;
+    const ref = await api(`/api/references/${$("action-select").value}/`);
+    $("ref-info").textContent = `${ref.glb} · ${ref.n_frames}프레임 · ${ref.fps}fps`;
     playReference(ref);
   } catch (e) {
-    refInfo.textContent = "기준 동작 파일 없음";
+    $("ref-info").textContent = "기준 동작 파일 없음";
     console.error(e);
   }
 }
 
-// 화면 시작
+// ---------- IP Webcam 주소 (IP·포트만 고치기, 브라우저에 기억) ----------
+function cameraUrl() {
+  const ip = $("cam-ip").value.trim(), port = $("cam-port").value.trim() || "8080";
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) || !/^\d{1,5}$/.test(port)) return null;
+  localStorage.setItem("cam", `${ip}:${port}`);
+  return `http://${ip}:${port}/video`;
+}
+
+function restoreCamera() {
+  const [ip, port] = (localStorage.getItem("cam") || "").split(":");
+  if (ip) $("cam-ip").value = ip;
+  if (port) $("cam-port").value = port;
+}
+
+// ---------- B3. 분석 시작 ----------
+async function startSession() {
+  const cam = cameraUrl();
+  if (!cam) return alert("IP Webcam 주소를 확인하세요 (예: 192.168.0.10 / 8080)");
+  const action = $("action-select").value;
+  try {
+    session = await api("/api/sessions/", "POST", { server: $("server-select").value, action, camera_url: cam });
+    await api(`${serverUrl()}/sessions/${session.id}/start`, "POST", { action });
+  } catch (e) {
+    if (session) await stopSession();
+    return alert(`분석을 시작하지 못했습니다: ${e.message}`);
+  }
+  showMessage("영상 기다리는 중 (캡처 에이전트가 켜져 있는지 확인)");
+  setRunning(true);
+  $("live-info").textContent = `세션 #${session.id} · ${session.server}`;
+  pollLoop(session.id);
+}
+
+// 최신 결과를 계속 가져오기: 응답을 받으면 바로 다음 요청 (고정 간격 폴링보다 지연이 적음)
+async function pollLoop(sid) {
+  let lastSeq = -1;
+  while (session && session.id === sid) {
+    try {
+      const latest = await api(`${serverUrl()}/sessions/${sid}/latest`);
+      if (latest.seq !== lastSeq) {
+        lastSeq = latest.seq;
+        showFrame(latest);
+        updatePanel(latest);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    await new Promise(r => setTimeout(r, POLL_GAP_MS));
+  }
+}
+
+function actionLabel(id) {
+  return actions.find(a => a.id === id)?.label ?? id;
+}
+
+function updatePanel(latest) {
+  const rep = latest.last_rep;
+  $("r-reps").textContent = latest.rep_count;
+  $("r-fps").textContent = latest.fps || "-";
+  $("r-infer").textContent = latest.infer_ms != null ? `${latest.infer_ms}ms` : "-";
+  $("r-latency").textContent = latest.latency_ms != null ? `${latest.latency_ms}ms` : "-";
+  if (!rep) return;
+  $("r-action").textContent = actionLabel(rep.recognized);
+  $("r-score").textContent = `${rep.score}점`;
+  $("r-judge").textContent = rep.judge;
+  $("r-judge").className = rep.judge === "OK" ? "ok-text" : "ng-text";
+  $("r-reasons").textContent = rep.reasons.join(" · ");
+}
+
+// ---------- B4. 중지 (지금은 세션 종료만 → B4에서 저장·LED 추가) ----------
+async function stopSession() {
+  const sid = session.id;
+  session = null;  // pollLoop 멈춤
+  await api(`/api/sessions/${sid}/stop/`, "POST");
+  showMessage("[분석 시작]을 누르면 분석한 영상이 나옵니다");
+  setRunning(false);
+  $("live-info").textContent = "";
+}
+
+// 실행 중에는 설정을 못 바꾸게 잠금
+function setRunning(on) {
+  ["server-select", "action-select", "cam-ip", "cam-port"].forEach(id => $(id).disabled = on);
+  $("start-btn").disabled = on;
+  $("stop-btn").disabled = !on;
+}
+
+// ---------- 화면 시작 ----------
 async function init() {
-  initScene(document.getElementById("ref-view"));
-  await loadActions();
-  actionSelect.addEventListener("change", loadReference);
-  await loadReference();
+  initScene($("ref-view"));
+  showMessage("[분석 시작]을 누르면 분석한 영상이 나옵니다");
+  restoreCamera();
+  await Promise.all([loadServers(), loadActions()]);
+  $("server-select").addEventListener("change", checkServer);
+  $("action-select").addEventListener("change", loadReference);
+  $("start-btn").addEventListener("click", startSession);
+  $("stop-btn").addEventListener("click", stopSession);
+  await Promise.all([checkServer(), loadReference()]);
+  setInterval(() => { if (!session) checkServer(); }, 3000);  // 서버를 나중에 켜도 자동으로 연결 표시
 }
 
 init();
