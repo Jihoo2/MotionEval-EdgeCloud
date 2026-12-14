@@ -11,3 +11,15 @@ EXT_S09_A004_T01_diag,A004,diag,val,OK,
 EXT_S12_A004_T01_side,A004,side,val,OK,
 EXT_S13_A004_T01_side,A004,side,val,OK,
 EXT_S15_A004_T01_side,A004,side,val,OK,
+TEST_S01_A004_T01_front,A004,front,test,OK,본인 촬영 · 6회 · 재촬영본(발 잘림 수정)
+TEST_S01_A004_T01_diag,A004,diag,test,OK,본인 촬영 · 6회
+TEST_S01_A004_T01_side,A004,side,test,OK,본인 촬영 · 6회
+TEST_S01_A008_T01_front,A008,front,test,OK,본인 촬영 · 5회 · 10초 착지 굽힘은 회차 아님
+TEST_S01_A008_T01_diag,A008,diag,test,OK,본인 촬영 · 4회 · 마지막 회차 점프 없음(NG 라벨) · 점프 시 머리 잘림
+TEST_S01_A008_T01_side,A008,side,test,OK,본인 촬영 · 4회 · 12초 착지 굽힘은 회차 아님
+TEST_T05_S03_A001_T01_front,A001,front,test,OK,팀 촬영 · 2회 · 점프 포함
+TEST_EXT_S02_A001_T01_front,A001,front,test,OK,인터넷 영상 화면녹화 · 2회 · 점프 없음
+TEST_T05_S01_A001_T01_front,A001,front,test,OK,팀 촬영 · 2회 · 점프 없음
+TEST_T05_S02_A001_T01_diag,A001,diag,test,OK,팀 촬영 · 2회 · 점프 없음
+TEST_HOLD_A001_nojump_diag,A001,diag,test,OK,인터넷 영상 화면녹화 · 2회 · 점프 없는 버피
+TEST_T05_S01_A001_T01_side,A001,side,test,OK,팀 촬영 · 첫 회차는 서기 구간 없이 시작해 제외 · 1회

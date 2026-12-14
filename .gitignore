@@ -11,3 +11,4 @@ db.sqlite3
 hf_cache/
 media/
 results/
+test_videos/
