@@ -153,7 +153,7 @@ function updatePanel(latest) {
   $("r-action").textContent = actionLabel(rep.recognized);
   $("r-score").textContent = `${rep.score}점`;
   $("r-judge").textContent = rep.judge;
-  $("r-judge").className = rep.judge === "OK" ? "ok-text" : "ng-text";
+  $("r-judge").className = { OK: "ok-text", NG: "ng-text", CHECK: "check-text" }[rep.judge];
   $("r-reasons").textContent = rep.reasons.join(" · ");
 }
 

@@ -25,3 +25,5 @@ th { background: #f8fafc; color: #475569; font-weight: 600; }
 .rep-card .info { margin-top: 8px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .rep-card .info .why { color: #dc2626; width: 100%; }
 b.OK { color: #16a34a; } b.NG { color: #dc2626; }
+b.CHECK { color: #64748b; }
+.rep-card.CHECK { border-color: #cbd5e1; }

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 ENTER, NEED, EXIT = 0.85, 0.80, 0.92
-MIN_REP_S = 0.4
+MIN_REP_S = 0.6  # 0.4 → 0.6: 일괄 평가에서 0.5초짜리 조각이 1회로 잡힘 (EXT_S08)
 MIN_STAND_FRAMES = 15  # 서 있는 다리 길이를 추정하기 전 최소 프레임 수
 KEEP_JPG_FRAMES = 300  # 대표 프레임을 고르기 위해 최근 10초(30fps) 프레임 이미지만 보관 (메모리 제한)
 
@@ -18,7 +18,7 @@ class Session:
     action: str
     frames: list = field(default_factory=list)
     reps: list = field(default_factory=list)
-    state: dict = field(default_factory=lambda: {"in_rep": False, "start": 0, "low": 1.0, "last_stand": 0})
+    state: dict = field(default_factory=lambda: new_rep_state())
     stats: dict = field(default_factory=lambda: {"arrivals": [], "infer_ms": [], "latency_ms": []})
     latest: dict | None = None  # 화면 표시용 최신 결과
     latest_jpg: bytes | None = None  # 최신 결과를 낸 프레임
@@ -43,12 +43,19 @@ def standing_leg(frames):
     return float(np.percentile(legs, 95)) if len(legs) >= MIN_STAND_FRAMES else np.nan
 
 
+def new_rep_state():
+    """1회 구간 판단 상태. last_stand=None: 아직 서 있는 자세를 한 번도 못 봄."""
+    return {"in_rep": False, "start": 0, "low": 1.0, "last_stand": None}
+
+
 def update_rep_state(state, ratio, idx):
-    """다리 높이 비율 하나를 넣어 상태를 갱신한다. 1회가 끝나면 (시작, 끝) 인덱스를 반환."""
+    """다리 높이 비율 하나를 넣어 상태를 갱신한다. 1회가 끝나면 (시작, 끝) 인덱스를 반환.
+    서 있는 자세(≥ EXIT)를 본 뒤부터만 1회로 센다 → 앉은 채로 시작한 반쪽 회차는 버린다."""
     if not np.isfinite(ratio):
         return None
     if not state["in_rep"] and ratio < ENTER:
-        state.update(in_rep=True, start=state["last_stand"], low=ratio)
+        if state["last_stand"] is not None:
+            state.update(in_rep=True, start=state["last_stand"], low=ratio)
         return None
     if state["in_rep"]:
         state["low"] = min(state["low"], ratio)
@@ -56,7 +63,8 @@ def update_rep_state(state, ratio, idx):
             state.update(in_rep=False, last_stand=idx)
             return (state["start"], idx) if state["low"] < NEED else None
         return None
-    state["last_stand"] = idx
+    if ratio >= EXIT:
+        state["last_stand"] = idx
     return None
 
 
@@ -77,7 +85,7 @@ def is_rep_done(sess):
 
 def split_reps(frames):
     """프레임 전체를 한 번에 1회 구간들로 나눈다 (기준 동작용). 실시간과 같은 규칙."""
-    stand, state, reps = standing_leg(frames), {"in_rep": False, "start": 0, "low": 1.0, "last_stand": 0}, []
+    stand, state, reps = standing_leg(frames), new_rep_state(), []
     for i, f in enumerate(frames):
         span = update_rep_state(state, f["leg"] / stand, i)
         if span and long_enough(frames, *span):

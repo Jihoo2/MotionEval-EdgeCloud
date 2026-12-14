@@ -40,7 +40,13 @@ def leg_height(xy):
     return float(np.nanmean(h)) if np.isfinite(h).any() else np.nan
 
 
+def shin_lengths(xy):
+    """좌우 정강이(무릎–발목) 길이. 관절 오검출(무릎점이 발목에 찍힘) 확인용."""
+    return {"shin_l": float(np.linalg.norm(xy[L_KN] - xy[L_AN])),
+            "shin_r": float(np.linalg.norm(xy[R_KN] - xy[R_AN]))}
+
+
 def frame_features(xy, conf):
-    """한 프레임의 특징 = 관절 각도 6개 + 다리 높이."""
+    """한 프레임의 특징 = 관절 각도 6개 + 다리 높이 + 정강이 길이."""
     xy = mask_low_conf(xy, conf)
-    return {**calc_joint_angles(xy), "leg": leg_height(xy)}
+    return {**calc_joint_angles(xy), "leg": leg_height(xy), **shin_lengths(xy)}

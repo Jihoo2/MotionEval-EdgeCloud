@@ -29,7 +29,7 @@ class RepResult(models.Model):
     recognized = models.CharField(max_length=10)
     score = models.FloatField()
     view = models.CharField(max_length=10)
-    judge = models.CharField(max_length=4)
+    judge = models.CharField(max_length=5)  # OK · NG · CHECK
     reasons = models.JSONField(default=list)
     metrics = models.JSONField(default=dict)
     start_s = models.FloatField()

@@ -53,7 +53,7 @@ async function loadDetail(id, row) {
 
 async function renderReps() {
   const ngOnly = $("ng-only").checked;
-  const reps = currentReps.filter(r => !ngOnly || r.judge === "NG");
+  const reps = currentReps.filter(r => !ngOnly || r.judge !== "OK");  // NG + CHECK
   const box = $("rep-cards");
   if (!reps.length) {
     box.innerHTML = `<p class="muted">${ngOnly ? "NG 회차가 없습니다." : "회차가 없습니다."}</p>`;

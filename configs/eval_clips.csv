@@ -1,0 +1,13 @@
+clip_id,action,view,split,expected,note
+EXT_S01_A001_T01_side,A001,side,val,OK,야외 · 사람이 작게 나옴
+EXT_S11_A001_T01_side,A001,side,val,OK,자막 있으나 몸 가리지 않음
+EXT_S04_A008_T01_diag,A008,diag,val,OK,
+EXT_S05_A008_T01_front,A008,front,val,OK,교과 10 확인: 1회·8회(약 9.3초) 하프 스쿼트 NG → configs/eval_rep_labels.csv
+EXT_S06_A008_T01_front,A008,front,val,OK,24fps → 30fps 변환 · 저해상도
+EXT_S10_A008_T01_side,A008,side,val,OK,
+EXT_S07_A004_T01_side,A004,side,val,OK,앞무릎 점 오검출 회차 있음 (CHECK 대상)
+EXT_S08_A004_T01_diag,A004,diag,val,OK,
+EXT_S09_A004_T01_diag,A004,diag,val,OK,
+EXT_S12_A004_T01_side,A004,side,val,OK,
+EXT_S13_A004_T01_side,A004,side,val,OK,
+EXT_S15_A004_T01_side,A004,side,val,OK,

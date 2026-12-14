@@ -40,3 +40,5 @@ body { margin: 0; font-family: "Noto Sans KR", sans-serif; background: #f1f5f9; 
 .rep-log li { display: flex; gap: 10px; padding: 4px 6px; border-bottom: 1px solid #e2e8f0; }
 .rep-log li b.OK { color: #16a34a; } .rep-log li b.NG { color: #dc2626; }
 .rep-log .why { color: #64748b; }
+.flash.CHECK { background: #64748b; }
+.rep-log li b.CHECK, .check-text { color: #64748b; }

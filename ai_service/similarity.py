@@ -1,5 +1,12 @@
 """1회 구간끼리 비교: 각도 + 다리 높이 곡선 → 48점 리샘플 → DTW 거리(평균 각도 차) → 유사도 점수."""
+import warnings
+
 import numpy as np
+
+# 관절이 모두 안 보이는 프레임의 nanmin/nanmean 경고: NaN으로 처리되고 fill_nan()이 보간하므로 결과에 영향 없음
+warnings.filterwarnings("ignore", message="All-NaN slice encountered")
+warnings.filterwarnings("ignore", message="All-NaN axis encountered")
+warnings.filterwarnings("ignore", message="Mean of empty slice")
 
 TEMPLATE_LEN = 48  # 교과 10과 같은 길이
 SCORE_PER_DEG = 2.0  # 평균 1° 차이마다 2점 감점 (30° 차이 → 40점)
