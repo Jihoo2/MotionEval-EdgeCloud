@@ -1,0 +1,27 @@
+﻿clip_id,action,view_true,rep_no,start_s,end_s,expected,judge,correct,shin_ratio,score,recognized,view_pred,depth,knee_min,hip_min,reasons
+TRIM_S01_A004_T01_front,A004,front,1,7.6,9.0,OK,OK,True,1.02,41.2,A004,front,0.798,164.5,166.3,
+TRIM_S01_A004_T01_front,A004,front,2,13.5,14.9,OK,OK,True,1.07,40.4,A004,front,0.8,168.5,167.2,
+TRIM_S01_A004_T01_diag,A004,diag,1,5.3,6.6,OK,NG,False,0.59,57.1,A004,side,0.592,115.4,134.9,앞무릎을 약 90°까지 굽히세요 / 몸을 더 낮게 내리세요
+TRIM_S01_A004_T01_diag,A004,diag,2,8.1,9.4,OK,NG,False,0.88,69.5,A004,side,0.602,85.4,131.9,몸을 더 낮게 내리세요
+TRIM_S01_A004_T01_diag,A004,diag,3,11.2,12.7,OK,NG,False,0.76,56.1,A004,side,0.643,104.9,136.6,몸을 더 낮게 내리세요
+TRIM_S01_A004_T01_diag,A004,diag,4,14.4,16.0,OK,OK,True,0.84,71.6,A004,side,0.545,93.7,130.1,
+TRIM_S01_A004_T01_diag,A004,diag,5,17.6,19.3,OK,NG,False,0.75,70.8,A004,side,0.628,98.5,138.5,몸을 더 낮게 내리세요
+TRIM_S01_A004_T01_diag,A004,diag,6,20.7,22.1,OK,NG,False,1.35,73.4,A004,side,0.593,93.8,123.7,몸을 더 낮게 내리세요
+TRIM_S01_A004_T01_side,A004,side,1,5.3,8.0,OK,OK,True,0.99,76.2,A004,side,0.487,66.9,105.5,
+TRIM_S01_A004_T01_side,A004,side,2,8.8,11.4,OK,OK,True,0.96,74.7,A004,side,0.473,65.5,104.3,
+TRIM_S01_A004_T01_side,A004,side,3,12.1,14.8,OK,OK,True,0.87,79.6,A004,side,0.482,64.5,102.6,
+TRIM_S01_A004_T01_side,A004,side,4,15.5,18.5,OK,OK,True,0.84,73.1,A004,side,0.46,75.3,111.1,
+TRIM_S01_A004_T01_side,A004,side,5,19.3,22.0,OK,NG,False,0.98,80.1,A004,side,0.409,55.5,99.7,앞무릎을 너무 깊게 굽혔습니다
+TRIM_S01_A008_T01_front,A008,front,1,2.2,3.5,OK,NG,False,1.16,36.4,A004,front,0.621,143.5,125.8,기준 동작과 움직임 흐름이 다릅니다 / 몸을 더 낮게 내리세요
+TRIM_S01_A008_T01_front,A008,front,2,3.9,5.3,OK,NG,False,0.93,33.9,A004,front,0.572,151.9,134.9,기준 동작과 움직임 흐름이 다릅니다 / 몸을 더 낮게 내리세요
+TRIM_S01_A008_T01_front,A008,front,3,5.7,7.2,OK,NG,False,0.96,33.2,A004,front,0.597,158.3,140.7,기준 동작과 움직임 흐름이 다릅니다 / 몸을 더 낮게 내리세요
+TRIM_S01_A008_T01_front,A008,front,4,7.6,10.0,OK,OK,True,1.01,63.4,A008,front,0.51,123.0,111.5,
+TRIM_S01_A008_T01_front,A008,front,5,10.4,12.2,OK,NG,False,0.85,27.4,A004,front,0.567,149.9,139.0,기준 동작과 움직임 흐름이 다릅니다 / 몸을 더 낮게 내리세요
+TRIM_S01_A008_T01_diag,A008,diag,1,2.3,3.7,OK,NG,False,1.07,51.9,A008,diag,0.582,79.5,74.0,몸을 더 낮게 내리세요
+TRIM_S01_A008_T01_diag,A008,diag,2,4.2,5.4,OK,OK,True,1.0,64.7,A008,diag,0.541,77.6,75.8,
+TRIM_S01_A008_T01_diag,A008,diag,3,5.8,7.2,OK,NG,False,0.96,53.0,A004,diag,0.57,87.9,87.7,몸을 더 낮게 내리세요
+TRIM_S01_A008_T01_diag,A008,diag,4,7.6,8.5,NG,NG,True,1.01,52.7,A004,diag,0.61,91.7,99.7,몸을 더 낮게 내리세요
+TRIM_S01_A008_T01_side,A008,side,1,3.0,3.9,OK,NG,False,1.13,69.0,A008,diag,0.576,73.1,65.0,몸을 더 낮게 내리세요
+TRIM_S01_A008_T01_side,A008,side,2,4.5,5.6,OK,OK,True,1.13,72.1,A008,diag,0.51,60.4,61.4,
+TRIM_S01_A008_T01_side,A008,side,3,6.2,7.4,OK,OK,True,1.11,72.6,A008,diag,0.337,38.6,46.5,
+TRIM_S01_A008_T01_side,A008,side,4,7.9,9.1,OK,NG,False,1.01,59.3,A008,diag,0.586,81.0,84.6,몸을 더 낮게 내리세요

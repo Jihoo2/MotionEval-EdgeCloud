@@ -23,3 +23,9 @@ TEST_T05_S01_A001_T01_front,A001,front,test,OK,팀 촬영 · 2회 · 점프 없�
 TEST_T05_S02_A001_T01_diag,A001,diag,test,OK,팀 촬영 · 2회 · 점프 없음
 TEST_HOLD_A001_nojump_diag,A001,diag,test,OK,인터넷 영상 화면녹화 · 2회 · 점프 없는 버피
 TEST_T05_S01_A001_T01_side,A001,side,test,OK,팀 촬영 · 첫 회차는 서기 구간 없이 시작해 제외 · 1회
+TRIM_S01_A004_T01_front,A004,front,trim,OK,원인 분석용 · TEST 원본 2.0~23.0초
+TRIM_S01_A004_T01_diag,A004,diag,trim,OK,원인 분석용 · TEST 원본 2.5~25.3초
+TRIM_S01_A004_T01_side,A004,side,trim,OK,원인 분석용 · TEST 원본 2.0~24.7초
+TRIM_S01_A008_T01_front,A008,front,trim,OK,원인 분석용 · TEST 원본 2.0~15.2초
+TRIM_S01_A008_T01_diag,A008,diag,trim,OK,원인 분석용 · TEST 원본 2.0~10.6초
+TRIM_S01_A008_T01_side,A008,side,trim,OK,원인 분석용 · TEST 원본 2.0~12.4초

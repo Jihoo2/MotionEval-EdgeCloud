@@ -141,7 +141,7 @@ def write_csv(rows, path):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--split", default="val", choices=["val", "test"])
+    p.add_argument("--split", default="val", choices=["val", "test", "trim"])
     p.add_argument("--video-dir", action="append", required=True)
     p.add_argument("--clips", default=str(ROOT / "configs" / "eval_clips.csv"))
     p.add_argument("--labels", default=str(ROOT / "configs" / "eval_rep_labels.csv"))
