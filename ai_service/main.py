@@ -12,13 +12,13 @@ from pydantic import BaseModel
 from angles import frame_features
 from evaluate import evaluate_rep
 from metrics import FRAMES, LATENCY, REPS, SESSIONS, init_metrics, metrics_body, timed
-from pose import MODEL_PATH, decode_jpeg, extract_keypoints, load_model
+from pose import MODEL_TAG, decode_jpeg, extract_keypoints, load_model
 from reference import load_all_templates
 from session import append_frame, is_rep_done, new_session, save_rep
 
 STATE = {"model": None, "templates": {}, "sessions": {}}
 SERVER_NAME = os.getenv("SERVER_NAME", "local")  # 예: pc, jetson, aws-g5
-MODEL_NAME = os.path.basename(MODEL_PATH)  # 예: yolo11n-pose.pt (PyTorch) / yolo11n-pose.engine (TensorRT)
+MODEL_NAME = MODEL_TAG  # 예: yolo11n-pose.pt / yolo11n-pose.pt fp16 / yolo11n-pose.engine (TensorRT)
 
 
 @asynccontextmanager

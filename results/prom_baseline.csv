@@ -1,0 +1,26 @@
+group,metric,value,unit
+추론 서버,처리 FPS,10.2727,fps
+추론 서버,decode 평균,1.8154,ms
+추론 서버,decode p95,3.4591,ms
+추론 서버,pose 평균,12.2534,ms
+추론 서버,pose p95,19.9479,ms
+추론 서버,analyze 평균,0.5732,ms
+추론 서버,analyze p95,1.917,ms
+추론 서버,frame 평균,14.6895,ms
+추론 서버,frame p95,26.435,ms
+추론 서버,네트워크 지연 평균,1.8887,ms
+추론 서버,네트워크 지연 p95,4.3122,ms
+추론 서버,사람 미검출 비율,0.0,ratio
+Django · Celery,API 응답 평균,8.394,ms
+Django · Celery,API 응답 p95,11.95,ms
+Django · Celery,API 5xx 비율,,ratio
+Django · Celery,저장 전체 평균 (최근 30분),65.5574,ms
+Django · Celery,저장 실패 수 (최근 30분),0.0,건
+자원 사용량,ai CPU,17.5091,%
+자원 사용량,ai 메모리,1727.5117,MB
+자원 사용량,django CPU,1.3455,%
+자원 사용량,django 메모리,113.3945,MB
+자원 사용량,celery CPU,0.1091,%
+자원 사용량,celery 메모리,98.3633,MB
+자원 사용량,GPU 사용률 (조회 순간),11.0,%
+자원 사용량,GPU 메모리,2418.0,MB
