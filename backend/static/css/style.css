@@ -42,3 +42,9 @@ body { margin: 0; font-family: "Noto Sans KR", sans-serif; background: #f1f5f9; 
 .rep-log .why { color: #64748b; }
 .flash.CHECK { background: #64748b; }
 .rep-log li b.CHECK, .check-text { color: #64748b; }
+
+/* [분석 시작] 카운트다운: 카메라 원본 영상 위에 숫자 */
+.countdown { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+             justify-content: center; gap: 8px; pointer-events: none; color: #fff; text-shadow: 0 2px 12px #000; }
+.countdown b { font-size: 160px; line-height: 1; }
+.countdown span { font-size: 24px; background: rgba(15, 23, 42, .6); padding: 6px 14px; border-radius: 8px; }

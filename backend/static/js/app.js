@@ -1,10 +1,11 @@
 // 화면1 동작 분석 — 버튼별 함수 (B1 서버 선택 · B2 동작 선택 · B3 분석 시작 · B4 중지)
 import { initScene, playReference } from "./three_view.js";
-import { showFrame, showMessage } from "./live_view.js";
+import { hideCountdown, showCountdown, showFrame, showMessage } from "./live_view.js";
 
 const $ = id => document.getElementById(id);
 const POLL_GAP_MS = 15;  // 응답을 받자마자 다음 요청 (사이 간격만 조금)
-let servers = [], actions = [], session = null;
+const COUNTDOWN_S = 10;  // [분석 시작] 후 자리로 이동할 시간(초). 이 동안은 영상을 분석하지 않음
+let servers = [], actions = [], session = null, counting = false, countdownCancel = false;
 
 // API 요청 공통 (JSON 반환, 실패 시 에러)
 async function api(url, method = "GET", body = null) {
@@ -36,7 +37,7 @@ async function checkServer() {
     const h = await api(`${serverUrl()}/health`);
     st.textContent = h.ready ? `연결됨 · ${h.model ?? ""}` : "준비 중";
     st.className = `state ${h.ready ? "ok" : "bad"}`;
-    $("start-btn").disabled = !h.ready || session !== null;
+    $("start-btn").disabled = !h.ready || session !== null || counting;
   } catch {
     st.textContent = "연결 안 됨";
     st.className = "state bad";
@@ -76,18 +77,54 @@ function restoreCamera() {
 }
 
 // ---------- B3. 분석 시작 ----------
+// 짧은 신호음 (자리로 이동하는 동안 화면을 못 봐도 카운트를 알 수 있게)
+function beep(freq = 660, ms = 150) {
+  try {
+    const ctx = beep.ctx ??= new AudioContext();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.value = 0.2;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + ms / 1000);
+  } catch { /* 소리를 못 내도 카운트는 계속 */ }
+}
+
+// 카운트다운: 자리로 이동하는 동안(카메라 앞을 지나가는 장면)은 분석하지 않는다 → 서 있는 기준이 부풀지 않음
+// [중지]를 누르면 취소되고 false를 반환
+async function countdown(sec, cam) {
+  counting = true;
+  countdownCancel = false;
+  for (let s = sec; s > 0 && !countdownCancel; s--) {
+    showCountdown(cam, s);  // 내 모습(카메라 원본)을 보면서 자리 잡기
+    beep(s <= 3 ? 880 : 660);
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  hideCountdown();
+  counting = false;
+  if (!countdownCancel) beep(1320, 400);
+  return !countdownCancel;
+}
+
 async function startSession() {
   const cam = cameraUrl();
   if (!cam) return alert("IP Webcam 주소를 확인하세요 (예: 192.168.0.10 / 8080)");
   const action = $("action-select").value;
+  resetPanel();
+  setRunning(true);
+  if (!(await countdown(COUNTDOWN_S, cam))) {
+    setRunning(false);
+    showMessage("분석을 취소했습니다");
+    return checkServer();
+  }
   try {
     session = await api("/api/sessions/", "POST", { server: $("server-select").value, action, camera_url: cam });
     await api(`${serverUrl()}/sessions/${session.id}/start`, "POST", { action });
   } catch (e) {
     if (session) await stopSession();
+    else setRunning(false);
     return alert(`분석을 시작하지 못했습니다: ${e.message}`);
   }
-  resetPanel();
   showMessage("영상 기다리는 중 (캡처 에이전트가 켜져 있는지 확인)");
   setRunning(true);
   $("live-info").textContent = `세션 #${session.id} · ${session.server}`;
@@ -159,6 +196,7 @@ function updatePanel(latest) {
 
 // ---------- B4. 중지 · 저장 · LED ----------
 async function stopSession() {
+  if (!session) { countdownCancel = true; return; }  // 카운트다운 중이면 취소만
   const sid = session.id;
   session = null;  // pollLoop 멈춤
   setRunning(false);
@@ -205,7 +243,7 @@ async function init() {
   $("start-btn").addEventListener("click", startSession);
   $("stop-btn").addEventListener("click", stopSession);
   await Promise.all([checkServer(), loadReference()]);
-  setInterval(() => { if (!session) checkServer(); }, 3000);  // 서버를 나중에 켜도 자동으로 연결 표시
+  setInterval(() => { if (!session && !counting) checkServer(); }, 3000);  // 서버를 나중에 켜도 자동으로 연결 표시
 }
 
 init();
