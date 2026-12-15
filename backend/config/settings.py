@@ -31,6 +31,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "motion.metrics.HttpMetricsMiddleware",  # /api/ 요청 수·응답 시간 (모니터링)
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
 ]

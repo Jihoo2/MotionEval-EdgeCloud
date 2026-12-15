@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import transaction
 
+from .metrics import LED
 from .models import RepResult
 
 log = logging.getLogger(__name__)
@@ -48,10 +49,14 @@ def delete_remote(sess):
 
 def send_led(success):
     """라즈베리파이에 추론 성공/실패를 보낸다. RPI_URL이 없으면 건너뜀."""
+    result = "success" if success else "fail"
     if not settings.RPI_URL:
-        log.info("RPI_URL 없음 → LED 전송 생략 (result=%s)", "success" if success else "fail")
+        log.info("RPI_URL 없음 → LED 전송 생략 (result=%s)", result)
+        LED.labels("skipped").inc()
         return
     try:
-        requests.post(f"{settings.RPI_URL}/led", json={"result": "success" if success else "fail"}, timeout=3)
+        requests.post(f"{settings.RPI_URL}/led", json={"result": result}, timeout=3)
+        LED.labels(result).inc()
     except requests.RequestException as e:
         log.warning("LED 전송 실패: %s", e)
+        LED.labels("error").inc()

@@ -5,12 +5,13 @@ import time
 from contextlib import asynccontextmanager
 
 import numpy as np
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from angles import frame_features
 from evaluate import evaluate_rep
+from metrics import FRAMES, LATENCY, REPS, SESSIONS, init_metrics, metrics_body, timed
 from pose import MODEL_PATH, decode_jpeg, extract_keypoints, load_model
 from reference import load_all_templates
 from session import append_frame, is_rep_done, new_session, save_rep
@@ -25,6 +26,7 @@ async def lifespan(app):
     """서버 시작 시 모델과 기준 템플릿을 1회 준비한다."""
     STATE["model"] = load_model()
     STATE["templates"] = load_all_templates()
+    init_metrics(SERVER_NAME, MODEL_NAME, STATE["templates"])
     yield
 
 
@@ -48,6 +50,7 @@ def record_stats(sess, infer_ms, prev_rtt_ms):
     st = sess.stats
     if prev_rtt_ms is not None and st["infer_ms"]:
         st["latency_ms"].append(max(0.0, prev_rtt_ms - st["infer_ms"][-1]))
+        LATENCY.observe(st["latency_ms"][-1] / 1000)
     st["arrivals"].append(time.perf_counter())
     st["infer_ms"].append(infer_ms)
 
@@ -85,6 +88,7 @@ def start_session(sid: str, body: StartBody):
     if body.action not in STATE["templates"]:
         raise HTTPException(400, "알 수 없는 동작입니다.")
     STATE["sessions"][sid] = new_session(body.action)
+    SESSIONS.set(len(STATE["sessions"]))
     return {"session": sid, "action": body.action}
 
 
@@ -94,22 +98,35 @@ async def analyze(sid: str, request: Request):
     sess = get_session(sid)
     t0 = time.perf_counter()
     data = await request.body()
-    frame = decode_jpeg(data)
-    kp = extract_keypoints(STATE["model"], frame)
-    keypoints = None
-    if kp is not None:
-        xy, conf = kp
-        h, w = frame.shape[:2]
-        keypoints = np.round(np.column_stack([xy[:, 0] / w, xy[:, 1] / h, conf]), 3).tolist()
-        append_frame(sess, frame_features(xy, conf), time.perf_counter(), data, keypoints)
-        rep = is_rep_done(sess)
-        if rep:
-            save_rep(sess, evaluate_rep(sess, rep, STATE["templates"]), rep)
+    with timed("frame"):
+        with timed("decode"):
+            frame = decode_jpeg(data)
+        with timed("pose"):
+            kp = extract_keypoints(STATE["model"], frame)
+        FRAMES.labels("yes" if kp is not None else "no").inc()
+        keypoints = None
+        if kp is not None:
+            with timed("analyze"):
+                keypoints = analyze_frame(sess, frame, kp, data)
     rtt = request.headers.get("x-prev-rtt-ms")
     record_stats(sess, (time.perf_counter() - t0) * 1000, float(rtt) if rtt else None)
     sess.latest = latest_view(sess, keypoints)
     sess.latest_jpg = data  # 화면에는 분석한 바로 그 프레임을 보여 줌 (관절과 영상 시점 일치)
     return sess.latest
+
+
+def analyze_frame(sess, frame, kp, data):
+    """관절 정규화 → 특징 누적 → 1회가 끝났으면 판정·저장. 화면용 관절 좌표를 반환한다."""
+    xy, conf = kp
+    h, w = frame.shape[:2]
+    keypoints = np.round(np.column_stack([xy[:, 0] / w, xy[:, 1] / h, conf]), 3).tolist()
+    append_frame(sess, frame_features(xy, conf), time.perf_counter(), data, keypoints)
+    rep = is_rep_done(sess)
+    if rep:
+        result = evaluate_rep(sess, rep, STATE["templates"])
+        save_rep(sess, result, rep)
+        REPS.labels(sess.action, result["judge"]).inc()
+    return keypoints
 
 
 @app.get("/sessions/{sid}/latest")
@@ -147,4 +164,12 @@ def summary(sid: str):
 def delete_session(sid: str):
     """B4. DB 저장이 성공한 세션만 메모리에서 지운다."""
     STATE["sessions"].pop(sid, None)
+    SESSIONS.set(len(STATE["sessions"]))
     return {"deleted": sid}
+
+
+@app.get("/metrics")
+def metrics():
+    """Prometheus 수집 주소."""
+    body, ctype = metrics_body()
+    return Response(body, media_type=ctype)
