@@ -1,0 +1,40 @@
+# Celery Worker (B4 저장 · LED). 같은 이미지, 실행 명령만 다름. 지표는 9101 포트
+apiVersion: v1
+kind: Service
+metadata:
+  name: celery-metrics
+  namespace: motioneval
+spec:
+  selector: {app: celery}
+  ports: [{port: 9101}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: celery
+  namespace: motioneval
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: celery}
+  template:
+    metadata:
+      labels: {app: celery}
+    spec:
+      enableServiceLinks: false   # K8s 자동 환경변수(서비스이름_PORT) 끔 → CELERY_METRICS_PORT 충돌 방지
+      containers:
+        - name: celery
+          image: motioneval-backend:0.1
+          imagePullPolicy: Never
+          command: ["celery", "-A", "config", "worker", "-l", "info", "--pool=solo"]
+          envFrom:
+            - configMapRef: {name: motioneval-config}
+            - secretRef: {name: motioneval-secret}
+          ports: [{containerPort: 9101}]
+          resources:
+            requests: {cpu: 50m, memory: 192Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          volumeMounts: [{name: media, mountPath: /app/media}]
+      volumes:
+        - name: media
+          persistentVolumeClaim: {claimName: media}

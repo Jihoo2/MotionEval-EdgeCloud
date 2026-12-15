@@ -1,0 +1,9 @@
+# 회차 대표 프레임(keyframes) 저장소. Celery가 쓰고 Django가 보여 준다 (minikube 단일 노드라 RWO 공유 가능)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media
+  namespace: motioneval
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}

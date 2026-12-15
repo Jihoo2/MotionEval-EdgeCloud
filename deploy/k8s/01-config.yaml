@@ -1,0 +1,17 @@
+# 비밀이 아닌 설정값 (.env의 K8s 버전). 비밀번호는 Secret(motioneval-secret)으로 따로 만든다 → docs/12
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: motioneval-config
+  namespace: motioneval
+data:
+  DEBUG: "1"                     # 로컬 시연용 (회차 대표 프레임 /media 제공)
+  ALLOWED_HOSTS: "*"
+  POSTGRES_DB: motioneval
+  POSTGRES_USER: motioneval
+  DB_HOST: postgres              # K8s Service 이름
+  DB_PORT: "5432"
+  CELERY_BROKER_URL: redis://redis:6379/0
+  INFER_SERVERS: pc=http://localhost:8001                          # 브라우저·캡처 에이전트용 (PC에서 접속)
+  INFER_SERVERS_INTERNAL: pc=http://host.minikube.internal:8001    # Celery Pod → PC의 추론 서버
+  RPI_URL: ""

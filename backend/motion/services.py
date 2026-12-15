@@ -16,7 +16,7 @@ REP_FIELDS = ["rep_no", "recognized", "score", "view", "judge", "reasons", "metr
 
 def fetch_summary(sess):
     """추론 서버에서 세션 요약(회차 결과 + 평균 성능)을 가져온다."""
-    url = f"{settings.INFER_SERVERS[sess.server]}/sessions/{sess.id}/summary"
+    url = f"{settings.INFER_SERVERS_INTERNAL[sess.server]}/sessions/{sess.id}/summary"
     res = requests.get(url, timeout=10)
     res.raise_for_status()
     return res.json()
@@ -44,7 +44,7 @@ def save_results(sess, summary):
 
 def delete_remote(sess):
     """저장이 끝난 세션을 추론 서버 메모리에서 지운다."""
-    requests.delete(f"{settings.INFER_SERVERS[sess.server]}/sessions/{sess.id}", timeout=5)
+    requests.delete(f"{settings.INFER_SERVERS_INTERNAL[sess.server]}/sessions/{sess.id}", timeout=5)
 
 
 def send_led(success):

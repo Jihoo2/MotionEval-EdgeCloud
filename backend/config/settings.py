@@ -33,6 +33,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "motion.metrics.HttpMetricsMiddleware",  # /api/ 요청 수·응답 시간 (모니터링)
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # gunicorn(컨테이너)에서 정적 파일 제공
     "django.middleware.common.CommonMiddleware",
 ]
 
@@ -67,6 +68,7 @@ STATIC_URL = "static/"
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", PROJECT_DIR / "media"))  # 회차 대표 프레임 이미지
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"  # collectstatic 결과 (Docker 이미지 빌드 때 생성)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # 로그인 없는 로컬 서비스: DRF 인증·권한 끔
@@ -93,6 +95,9 @@ def parse_servers(text):
 
 # 추론 서버 목록 (B1). 브라우저와 캡처 에이전트 둘 다 이 주소로 접속한다.
 INFER_SERVERS = parse_servers(os.getenv("INFER_SERVERS", "pc=http://localhost:8001"))
+# 서버(Celery)가 추론 서버에 접속할 주소. K8s Pod 안에서는 localhost가 Pod 자신이라 따로 지정
+# 예: pc=http://host.minikube.internal:8001 (없으면 INFER_SERVERS와 같음)
+INFER_SERVERS_INTERNAL = {**INFER_SERVERS, **parse_servers(os.getenv("INFER_SERVERS_INTERNAL", ""))}
 
 # ---- B4: Celery · 라즈베리파이 ----
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")

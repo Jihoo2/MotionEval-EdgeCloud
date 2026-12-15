@@ -1,0 +1,15 @@
+# Django 자동 확장: Pod 평균 CPU가 requests(100m)의 50%를 넘으면 Pod를 늘린다 (최대 4개)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: django
+  namespace: motioneval
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: django}
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 50}
