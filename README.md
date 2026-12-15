@@ -29,7 +29,9 @@
 |---|---|
 | ![card](docs/images/k8s_history_card.png) | ![grafana](docs/images/grafana_dashboard.png) |
 
-시연 영상: (추가 예정)
+[![시연 영상](docs/demo/demo_preview.gif)](docs/demo/MotionEval_demo.mp4)
+
+▶ 전체 시연 영상 (31초, 자막 포함): [docs/demo/MotionEval_demo.mp4](docs/demo/MotionEval_demo.mp4)
 
 ## 3. 기술 스택 및 시스템 아키텍처
 
