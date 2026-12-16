@@ -30,12 +30,15 @@ spec:
             - configMapRef: {name: motioneval-config}
             - secretRef: {name: motioneval-secret}
           ports: [{containerPort: 8000}]
-          readinessProbe:
+          startupProbe:     # 시작 확인: gunicorn이 뜰 때까지 최대 60초(2초 × 30번) 기다린다
             httpGet: {path: /api/actions/, port: 8000}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:   # 요청 받을 준비: DB · Redis 연결까지 확인 → 실패하면 Service에서 빠짐 (재시작은 안 함)
+            httpGet: {path: /health/, port: 8000}
             periodSeconds: 5
-          livenessProbe:
+          livenessProbe:    # 살아 있음: 프로세스만 확인 → DB 장애로 Django까지 재시작되지 않게 /health/를 쓰지 않음
             httpGet: {path: /api/actions/, port: 8000}
-            initialDelaySeconds: 20
             periodSeconds: 10
           resources:
             requests: {cpu: 100m, memory: 192Mi}   # HPA의 CPU %는 requests 기준

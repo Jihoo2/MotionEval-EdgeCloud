@@ -11,7 +11,8 @@ from pydantic import BaseModel
 
 from angles import frame_features
 from evaluate import evaluate_rep
-from metrics import FRAMES, LATENCY, REPS, SESSIONS, init_metrics, metrics_body, timed
+from faults import FAULTS, inject_delay, inject_error
+from metrics import ERRORS, FRAMES, LATENCY, REPS, SESSIONS, init_metrics, metrics_body, timed
 from pose import MODEL_TAG, decode_jpeg, extract_keypoints, load_model
 from reference import load_all_templates
 from session import append_frame, is_rep_done, new_session, save_rep
@@ -79,7 +80,7 @@ def latest_view(sess, keypoints=None):
 def health():
     """B1. 모델·템플릿 준비 상태."""
     return {"ready": STATE["model"] is not None, "server": SERVER_NAME, "model": MODEL_NAME,
-            "templates": {a: list(t) for a, t in STATE["templates"].items()}}
+            "templates": {a: list(t) for a, t in STATE["templates"].items()}, "faults": FAULTS}
 
 
 @app.post("/sessions/{sid}/start")
@@ -99,20 +100,31 @@ async def analyze(sid: str, request: Request):
     t0 = time.perf_counter()
     data = await request.body()
     with timed("frame"):
-        with timed("decode"):
-            frame = decode_jpeg(data)
-        with timed("pose"):
-            kp = extract_keypoints(STATE["model"], frame)
-        FRAMES.labels("yes" if kp is not None else "no").inc()
-        keypoints = None
-        if kp is not None:
-            with timed("analyze"):
-                keypoints = analyze_frame(sess, frame, kp, data)
+        await inject_delay()  # 실험 C (AI_DELAY_MS) · 평소에는 아무것도 안 함
+        inject_error()        # 실험 D (AI_ERROR_RATE) · 평소에는 아무것도 안 함
+        keypoints = detect_and_analyze(sess, data)
     rtt = request.headers.get("x-prev-rtt-ms")
     record_stats(sess, (time.perf_counter() - t0) * 1000, float(rtt) if rtt else None)
     sess.latest = latest_view(sess, keypoints)
     sess.latest_jpg = data  # 화면에는 분석한 바로 그 프레임을 보여 줌 (관절과 영상 시점 일치)
     return sess.latest
+
+
+def detect_and_analyze(sess, data):
+    """디코드 → 관절 추출 → (사람이 있으면) 분석. 예상 못 한 오류는 세어 두고 500으로 알린다."""
+    try:
+        with timed("decode"):
+            frame = decode_jpeg(data)
+        with timed("pose"):
+            kp = extract_keypoints(STATE["model"], frame)
+        FRAMES.labels("yes" if kp is not None else "no").inc()
+        if kp is None:
+            return None
+        with timed("analyze"):
+            return analyze_frame(sess, frame, kp, data)
+    except Exception:
+        ERRORS.labels("exception").inc()
+        raise
 
 
 def analyze_frame(sess, frame, kp, data):

@@ -661,6 +661,173 @@
           ]
         }
       }
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "③ 실험 A~D (M01~M06)",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "M01·M02 저장 접수·완료 (초당)",
+      "description": "M01 [중지] 202 접수 / M02 Celery 저장 완료(성공·실패)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(me_http_requests_total{route=\"api/sessions/<int:pk>/stop/\",status=\"202\"}[1m]))",
+          "legendFormat": "M01 접수"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (outcome) (rate(me_sessions_saved_total[1m]))",
+          "legendFormat": "M02 완료 {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "M04·M06 저장 대기·전체 완료시간 (평균)",
+      "description": "M04 queue_wait: [중지]→Worker 시작 (SAVE_DELAY_S 제외) / M06 end_to_end: [중지]→저장 끝",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 31,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (stage) (rate(me_save_stage_seconds_sum{stage=~\"queue_wait|end_to_end\"}[5m])) / sum by (stage) (rate(me_save_stage_seconds_count{stage=~\"queue_wait|end_to_end\"}[5m]))",
+          "legendFormat": "{{stage}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "분석 실패율 · 추가 지연 (실험 C·D)",
+      "description": "실험 D: 503 실패 프레임 비율 / 실험 C: stage=delay 평균",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 31,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(me_analyze_errors_total[1m])) / (sum(rate(me_analyze_errors_total[1m])) + sum(rate(me_frames_total[1m])))",
+          "legendFormat": "분석 실패율"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(me_ai_stage_seconds_sum{stage=\"delay\"}[1m])) / sum(rate(me_ai_stage_seconds_count{stage=\"delay\"}[1m]))",
+          "legendFormat": "추가 지연(초)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
     }
   ]
 }

@@ -116,6 +116,8 @@ while true; do kubectl -n motioneval port-forward --address 0.0.0.0 svc/django 8
 ```bash
 python tools/eval_videos.py --split val --video-dir <영상 폴더>    # 판정 정확도 (val / test / trim)
 python tools/prom_report.py --window 1m --label baseline          # 처리시간 · 자원 사용량
+python tools/smoke_test.py --video <영상> --action A008            # 전체 파이프라인 1회 점검 → PASS
+python tools/load_test.py --label A --runs 1 --video <영상> --action A008   # 실험 A~D (docs/10 6장)
 ```
 
 ## 7. 산출물
@@ -143,7 +145,7 @@ MotionEval-EdgeCloud/
 ├── backend/      # Django · DRF · Celery · 화면 (templates, static/js), Dockerfile
 ├── capture/      # IP Webcam · 영상 파일 → 추론 서버 전송
 ├── edge/         # Raspberry Pi LED 서버, Jetson 배포 안내
-├── tools/        # GLB → 기준 JSON, 가짜 IP Webcam, 일괄 평가, Prometheus 지표 추출
+├── tools/        # GLB → 기준 JSON, 가짜 IP Webcam, 일괄 평가, Prometheus 지표 추출, smoke test, 실험 A~D
 ├── reference/    # 기준 동작 JSON
 ├── configs/      # 평가 정답표 (val · test · trim)
 ├── monitoring/   # Prometheus 설정, Grafana 데이터 소스 · 대시보드

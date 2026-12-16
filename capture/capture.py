@@ -15,6 +15,7 @@ JPEG_QUALITY = 80
 SEND_WIDTH = 640  # 전송 전 가로 크기 (네트워크 부담 줄이기)
 POLL_S = 0.5  # 세션 확인 간격
 CHECK_EVERY_S = 1.0  # 스트리밍 중 세션이 끝났는지 확인하는 간격
+SKIPPED = object()  # 추론 서버가 503을 낸 프레임 (버리고 다음 프레임으로)
 
 
 # ---------- 공통 ----------
@@ -48,6 +49,8 @@ def send_frame(server, sid, jpg, prev_rtt_ms):
     res = requests.post(f"{server}/analyze/{sid}", data=jpg, headers=headers, timeout=10)
     if res.status_code == 404:
         return None, None
+    if res.status_code == 503:  # 추론 서버 일시 실패 (실험 D) → 이 프레임만 버리고 계속
+        return SKIPPED, None
     res.raise_for_status()
     return res.json(), (time.perf_counter() - t0) * 1000
 
@@ -86,6 +89,8 @@ def stream_session(django, sess):
         result, rtt = send_frame(server, sid, encode_jpeg(frame), rtt)
         if result is None:  # 추론 서버에서 세션이 끝남
             break
+        if result is SKIPPED:
+            continue
         if result["rep_count"] > shown:
             shown = result["rep_count"]
             print_rep(result["last_rep"])
@@ -124,6 +129,8 @@ def run_file(server, sid, video, action, fast):
     while (frame := read_frame(cap)) is not None:
         t0 = time.perf_counter()
         result, rtt = send_frame(server, sid, encode_jpeg(frame), rtt)
+        if result is SKIPPED:
+            continue
         if result["rep_count"] > shown:
             shown = result["rep_count"]
             print_rep(result["last_rep"])

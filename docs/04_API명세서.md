@@ -27,6 +27,8 @@
 
 화면: `GET /` (분석), `GET /history/` (이력)
 
+상태 확인: `GET /health/` → 200 `{"status": "ok", "postgres": "ok", "redis": "ok"}` / 하나라도 실패하면 503 `"error"` (K8s readinessProbe · `tools/smoke_test.py`가 사용. 추론 서버는 확인하지 않음 — 추론 서버가 꺼져도 이력 조회는 되어야 하므로)
+
 ### 예시 — 세션 상세 (형식 설명용, 숫자는 예시 값)
 
 ```json
@@ -43,9 +45,9 @@
 
 | 메서드 | 경로 | 호출하는 곳 | 요청 | 응답 |
 |---|---|---|---|---|
-| GET | `/health` | 브라우저 (B1, 3초마다) | — | `{"ready", "server", "model", "templates"}` |
+| GET | `/health` | 브라우저 (B1, 3초마다) | — | `{"ready", "server", "model", "templates", "faults"}` (`faults`: 실험 C·D 장애 스위치, 평소 0) |
 | POST | `/sessions/{sid}/start` | 캡처 에이전트 | `{"action": "A008"}` | 세션 생성 |
-| POST | `/analyze/{sid}` | 캡처 에이전트 (프레임마다) | body: JPEG 바이트, 헤더 `X-Prev-Rtt-Ms` | 관절·회차·판정 요약 |
+| POST | `/analyze/{sid}` | 캡처 에이전트 (프레임마다) | body: JPEG 바이트, 헤더 `X-Prev-Rtt-Ms` | 관절·회차·판정 요약 / 503 실험 D 의도적 실패 (에이전트는 그 프레임만 버림) |
 | GET | `/sessions/{sid}/latest` | 브라우저 (계속) | — | 최신 프레임(base64 JPEG) + 관절 + 회차 결과 + `seq` |
 | GET | `/sessions/{sid}/summary` | Celery (B4) | — | 회차 결과(대표 프레임 포함) + 평균 성능 (삭제하지 않음) |
 | DELETE | `/sessions/{sid}` | Celery (저장 성공 후) / 파일 모드 | — | 메모리에서 세션 삭제 |

@@ -2,6 +2,7 @@
 
 사용: 분석을 1~2분 돌리는 중(또는 직후)에
     python tools/prom_report.py --window 1m --label baseline
+    실험 A~D 직후: python tools/prom_report.py --window 5m --label exp_A
 결과는 화면 출력 + results/prom_<label>.csv 저장
 """
 import argparse
@@ -62,6 +63,23 @@ def backend_rows(w):
     ]
 
 
+def experiment_rows(w):
+    """실험 A~D 지표 M01~M06 (docs/10). w는 실험 시간을 덮도록 (예: 5m)."""
+    stop = 'route="api/sessions/<int:pk>/stop/",status="202"'
+    return [
+        ("M01 저장 접수 (202)", query(f"sum(increase(me_http_requests_total{{{stop}}}[{w}]))"), "건"),
+        ("M02 저장 성공", query(f'sum(increase(me_sessions_saved_total{{outcome="success"}}[{w}]))'), "건"),
+        ("M02 저장 실패", query(f'sum(increase(me_sessions_saved_total{{outcome="failure"}}[{w}]))'), "건"),
+        ("M03 Redis 큐 최대", query(f"max_over_time(me_redis_queue_depth[{w}])"), "건"),
+        ("M04 저장 대기 평균", avg_ms("me_save_stage_seconds", w, 'stage="queue_wait"'), "ms"),
+        ("M05 프레임 처리 평균", avg_ms("me_ai_stage_seconds", w, 'stage="frame"'), "ms"),
+        ("M05 추가 지연 평균 (실험 C)", avg_ms("me_ai_stage_seconds", w, 'stage="delay"'), "ms"),
+        ("M06 전체 완료 평균", avg_ms("me_save_stage_seconds", w, 'stage="end_to_end"'), "ms"),
+        ("분석 실패율 (실험 D)", query(f"sum(increase(me_analyze_errors_total[{w}])) / "
+                                 f"(sum(increase(me_analyze_errors_total[{w}])) + sum(increase(me_frames_total[{w}])))"), "ratio"),
+    ]
+
+
 def resource_rows(w):
     """프로세스별 CPU(%, 코어 1개 = 100%) · 메모리(MB). prometheus_client 기본 지표 사용."""
     rows = []
@@ -111,6 +129,7 @@ def main():
     p.add_argument("--label", default="baseline", help="결과 파일 이름 (baseline, fp16 …)")
     args = p.parse_args()
     groups = [("추론 서버", ai_rows(args.window)), ("Django · Celery", backend_rows(args.window)),
+              ("실험 지표 M01~M06", experiment_rows(args.window)),
               ("자원 사용량", resource_rows(args.window) + gpu_rows())]
     for title, rows in groups:
         print_rows(title, rows)
