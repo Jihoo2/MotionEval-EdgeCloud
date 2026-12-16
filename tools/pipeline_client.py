@@ -53,9 +53,9 @@ def encode_jpeg(frame):
     return cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])[1].tobytes()
 
 
-def post_frame(ai, sid, jpg, prev_rtt_ms):
-    """프레임 1장 전송 → (HTTP 상태코드, 왕복시간 ms)."""
-    headers = {"Content-Type": "image/jpeg"}
+def post_frame(ai, sid, jpg, prev_rtt_ms, seq):
+    """프레임 1장 전송 → (HTTP 상태코드, 왕복시간 ms). seq: 보낸 순서 번호 (캡처 에이전트와 같음)."""
+    headers = {"Content-Type": "image/jpeg", "X-Frame-Seq": str(seq)}
     if prev_rtt_ms is not None:
         headers["X-Prev-Rtt-Ms"] = f"{prev_rtt_ms:.1f}"
     t0 = time.perf_counter()
@@ -75,8 +75,8 @@ def stream_video(ai, sid, video, max_s):
         if not ok:
             break
         t0 = time.perf_counter()
-        code, ms = post_frame(ai, sid, encode_jpeg(frame), rtt)
         count["sent"] += 1
+        code, ms = post_frame(ai, sid, encode_jpeg(frame), rtt, count["sent"])
         count["ok" if code == 200 else "failed"] += 1
         rtt = ms if code == 200 else None
         time.sleep(max(0.0, 1 / fps - (time.perf_counter() - t0)))

@@ -30,9 +30,9 @@ def new_session(action):
     return Session(action=action)
 
 
-def append_frame(sess, feat, t, jpg=None, keypoints=None):
-    """프레임 특징(+ 이미지·관절)을 세션에 쌓는다. 오래된 프레임의 이미지는 지운다."""
-    sess.frames.append({**feat, "t": t, "jpg": jpg, "kp": keypoints})
+def append_frame(sess, feat, t, jpg=None, keypoints=None, seq=None):
+    """프레임 특징(+ 이미지·관절·전송 번호)을 세션에 쌓는다. 오래된 프레임의 이미지는 지운다."""
+    sess.frames.append({**feat, "t": t, "jpg": jpg, "kp": keypoints, "seq": seq})
     if len(sess.frames) > KEEP_JPG_FRAMES:
         sess.frames[-KEEP_JPG_FRAMES - 1]["jpg"] = None
 

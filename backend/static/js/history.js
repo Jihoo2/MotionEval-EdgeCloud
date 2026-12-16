@@ -77,7 +77,7 @@ function repCard(r, ref) {
     <div class="info">
       <span>${r.rep_no}회 (${r.start_s}~${r.end_s}s)</span><b class="${r.judge}">${r.judge}</b>
       <span>유사도 ${r.score}점</span><span>인식 ${actions[r.recognized] ?? r.recognized}</span>
-      <span>깊이 ${r.metrics.depth} · 무릎 ${r.metrics.knee_min}° · 고관절 ${r.metrics.hip_min}°</span>
+      <span>깊이 ${r.metrics.depth} · 무릎 ${r.metrics.knee_min}° · 고관절 ${r.metrics.hip_min}°${r.metrics.frame_loss ? ` · 프레임 손실 ${Math.round(r.metrics.frame_loss * 100)}%` : ""}</span>
       <span class="why">${r.reasons.join(" · ")}</span>
     </div>`;
   const img = card.querySelector(".shot img");

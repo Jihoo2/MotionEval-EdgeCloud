@@ -102,7 +102,7 @@ async def analyze(sid: str, request: Request):
     with timed("frame"):
         await inject_delay()  # 실험 C (AI_DELAY_MS) · 평소에는 아무것도 안 함
         inject_error()        # 실험 D (AI_ERROR_RATE) · 평소에는 아무것도 안 함
-        keypoints = detect_and_analyze(sess, data)
+        keypoints = detect_and_analyze(sess, data, frame_seq(request))
     rtt = request.headers.get("x-prev-rtt-ms")
     record_stats(sess, (time.perf_counter() - t0) * 1000, float(rtt) if rtt else None)
     sess.latest = latest_view(sess, keypoints)
@@ -110,7 +110,13 @@ async def analyze(sid: str, request: Request):
     return sess.latest
 
 
-def detect_and_analyze(sess, data):
+def frame_seq(request):
+    """캡처 쪽이 보낸 프레임 번호 (헤더 X-Frame-Seq). 없으면 None → 프레임 손실 검사 생략."""
+    seq = request.headers.get("x-frame-seq")
+    return int(seq) if seq and seq.isdigit() else None
+
+
+def detect_and_analyze(sess, data, seq):
     """디코드 → 관절 추출 → (사람이 있으면) 분석. 예상 못 한 오류는 세어 두고 500으로 알린다."""
     try:
         with timed("decode"):
@@ -121,18 +127,18 @@ def detect_and_analyze(sess, data):
         if kp is None:
             return None
         with timed("analyze"):
-            return analyze_frame(sess, frame, kp, data)
+            return analyze_frame(sess, frame, kp, data, seq)
     except Exception:
         ERRORS.labels("exception").inc()
         raise
 
 
-def analyze_frame(sess, frame, kp, data):
+def analyze_frame(sess, frame, kp, data, seq=None):
     """관절 정규화 → 특징 누적 → 1회가 끝났으면 판정·저장. 화면용 관절 좌표를 반환한다."""
     xy, conf = kp
     h, w = frame.shape[:2]
     keypoints = np.round(np.column_stack([xy[:, 0] / w, xy[:, 1] / h, conf]), 3).tolist()
-    append_frame(sess, frame_features(xy, conf), time.perf_counter(), data, keypoints)
+    append_frame(sess, frame_features(xy, conf), time.perf_counter(), data, keypoints, seq)
     rep = is_rep_done(sess)
     if rep:
         result = evaluate_rep(sess, rep, STATE["templates"])

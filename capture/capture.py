@@ -40,9 +40,10 @@ def encode_jpeg(frame):
     return cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])[1].tobytes()
 
 
-def send_frame(server, sid, jpg, prev_rtt_ms):
-    """프레임을 보내고 (결과, 왕복시간 ms)를 반환한다. 세션이 이미 저장·삭제됐으면 (None, None)."""
-    headers = {"Content-Type": "image/jpeg"}
+def send_frame(server, sid, jpg, prev_rtt_ms, seq):
+    """프레임을 보내고 (결과, 왕복시간 ms)를 반환한다. 세션이 이미 저장·삭제됐으면 (None, None).
+    seq: 보낸 순서 번호 (실패해도 증가) → 추론 서버가 회차별 프레임 손실을 계산한다."""
+    headers = {"Content-Type": "image/jpeg", "X-Frame-Seq": str(seq)}
     if prev_rtt_ms is not None:
         headers["X-Prev-Rtt-Ms"] = f"{prev_rtt_ms:.1f}"
     t0 = time.perf_counter()
@@ -84,9 +85,10 @@ def stream_session(django, sess):
         print(f"[세션 {sid}] IP Webcam을 열 수 없습니다: {sess['camera_url']}")
         return time.sleep(2)
     print(f"[세션 {sid}] 시작 → {server} ({sess['action']})")
-    rtt, shown, last_check = None, 0, time.perf_counter()
+    rtt, shown, last_check, seq = None, 0, time.perf_counter(), 0
     while (frame := read_frame(cap)) is not None:
-        result, rtt = send_frame(server, sid, encode_jpeg(frame), rtt)
+        seq += 1
+        result, rtt = send_frame(server, sid, encode_jpeg(frame), rtt, seq)
         if result is None:  # 추론 서버에서 세션이 끝남
             break
         if result is SKIPPED:
@@ -125,10 +127,11 @@ def run_file(server, sid, video, action, fast):
     if cap is None:
         raise SystemExit(f"영상을 열 수 없습니다: {video}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 30
-    shown, rtt = 0, None
+    shown, rtt, seq = 0, None, 0
     while (frame := read_frame(cap)) is not None:
         t0 = time.perf_counter()
-        result, rtt = send_frame(server, sid, encode_jpeg(frame), rtt)
+        seq += 1
+        result, rtt = send_frame(server, sid, encode_jpeg(frame), rtt, seq)
         if result is SKIPPED:
             continue
         if result["rep_count"] > shown:
