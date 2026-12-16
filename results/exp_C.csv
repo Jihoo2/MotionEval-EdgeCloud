@@ -1,0 +1,4 @@
+﻿run,session,status,sent,failed,rep_count,ok_count,avg_fps,avg_infer_ms,avg_latency_ms,stop_code,save_wait_s
+1,33,DONE,437,0,4,2,14.6,63.2,1.7,202,1.55
+2,34,DONE,420,0,4,2,14.0,66.2,1.7,202,1.55
+3,35,DONE,420,0,4,2,14.0,66.2,1.7,202,1.54
