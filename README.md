@@ -100,13 +100,13 @@ python capture/capture.py                                                       
 
 ```bash
 minikube start --driver=docker --cpus=4 --memory=6g && minikube addons enable metrics-server
-docker build -t motioneval-backend:0.1 -f backend/Dockerfile . && minikube image load motioneval-backend:0.1
+docker build -t motioneval-backend:0.4 -f backend/Dockerfile . && minikube image load motioneval-backend:0.4
 kubectl apply -f deploy/k8s/00-namespace.yaml
 kubectl -n motioneval create secret generic motioneval-secret \
   --from-literal=POSTGRES_PASSWORD="$(grep ^POSTGRES_PASSWORD= .env | cut -d= -f2-)" \
   --from-literal=SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(40))')"
 kubectl apply -f deploy/k8s/
-while true; do kubectl -n motioneval port-forward --address 0.0.0.0 svc/django 8000:8000; sleep 1; done
+bash scripts/start_k8s.sh        # Ready 대기 + port-forward(8000 · 9101) + 상태 확인 — 다음부터는 이것만 (끄기: bash scripts/stop_k8s.sh)
 ```
 
 추론 서버(ai)와 캡처 에이전트는 K8s 밖(PC)에서 6-1처럼 실행합니다. 자세한 내용: [12](docs/12_서비스배포및운영보고서.md)

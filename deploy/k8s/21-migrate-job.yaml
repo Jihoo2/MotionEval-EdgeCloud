@@ -13,7 +13,7 @@ spec:
       enableServiceLinks: false   # K8s 자동 환경변수(서비스이름_PORT) 끔 → CELERY_METRICS_PORT 충돌 방지
       containers:
         - name: migrate
-          image: motioneval-backend:0.3
+          image: motioneval-backend:0.4
           imagePullPolicy: Never   # minikube에 직접 넣은 이미지 사용
           command: ["python", "manage.py", "migrate", "--noinput"]
           envFrom:
