@@ -1,0 +1,62 @@
+# 추론 서버(FastAPI) CI — 수업 14 STEP 4
+# 추론 관련 파일이 main에 push되면: 이미지 빌드 → 컨테이너 실행 → ci/probe.py 자동 검사 → 성공 시 이미지 보관
+# 검사가 실패하면 이 작업이 실패(빨간 X)로 끝나고, 이후 배포(CD)는 진행하지 않는다.
+name: ai-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ai_service/**"
+      - "reference/*.json"
+      - "ci/**"
+      - ".github/workflows/ai-ci.yml"
+  workflow_dispatch:          # GitHub 화면에서 수동 실행 (Actions → ai-ci → Run workflow)
+
+env:
+  IMAGE: motioneval-ai:${{ github.sha }}
+  CONTAINER: motioneval-ai-ci
+  PORT: "28001"               # 테스트용 외부 포트 (컨테이너 내부는 8001)
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 1. 소스코드 가져오기
+        uses: actions/checkout@v4
+
+      - name: 2. Docker 이미지 빌드
+        run: docker build -t "$IMAGE" -f ai_service/Dockerfile .
+
+      - name: 3. 추론 서버 컨테이너 실행
+        run: docker run -d --name "$CONTAINER" --env-file ci/ai.env.example -p "127.0.0.1:$PORT:8001" "$IMAGE"
+
+      - name: 4. 검사 도구 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests opencv-python-headless numpy
+
+      - name: 5. 자동 검사 (health · 추론 · 판정 · metrics)
+        run: python3 ci/probe.py "$PORT"
+
+      - name: 6. 실패 시 서버 로그 출력
+        if: failure()
+        run: docker logs --tail 200 "$CONTAINER" || true
+
+      - name: 7. 성공 시 이미지 압축
+        if: success()
+        run: docker save "$IMAGE" | gzip > motioneval-ai.tar.gz
+
+      - name: 8. 이미지를 GitHub Artifact로 보관 (3일)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: motioneval-ai-${{ github.sha }}
+          path: motioneval-ai.tar.gz
+          retention-days: 3
+
+      - name: 9. 테스트 컨테이너 정리 (성공 · 실패 모두)
+        if: always()
+        run: docker rm -f "$CONTAINER" || true

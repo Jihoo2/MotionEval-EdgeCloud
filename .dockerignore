@@ -14,7 +14,8 @@ deploy
 capture
 edge
 tools
-ai_service
+ci
+.github
 reference/glb
 **/*.pt
 **/*.engine
