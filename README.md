@@ -59,7 +59,8 @@
 | 병목 | YOLO 추론(pose)이 프레임 처리의 84% | [10](docs/10_시스템모니터링및최적화보고서.md) |
 | 최적화 실험 | FP16 추론 → 평균 +1.9 ms로 오히려 느려져 **미채택** (작은 모델은 고정 비용이 큼 → TensorRT로 이어감) | [10](docs/10_시스템모니터링및최적화보고서.md) |
 | 자동 확장 | HPA: 부하 15초 만에 Django 1 → 4 Pod, 부하 중지 5분 후 1 Pod. 확장 시 다음 병목은 PostgreSQL | [12](docs/12_서비스배포및운영보고서.md) |
-| 장애 복구 | Django Pod 강제 삭제 → 6초 만에 자동 복구, PostgreSQL Pod 삭제 → 데이터 유지 | [12](docs/12_서비스배포및운영보고서.md) |
+| 장애 복구 | Django Pod 강제 삭제 → 6초 만에 자동 복구, PostgreSQL Pod 삭제 → 데이터 유지, Celery Pod 삭제 → 2초 복구 (K8S-E) · 수동 확장 1→2→1 (K8S-F) | [12](docs/12_서비스배포및운영보고서.md) |
+| CI | push마다 GitHub Actions가 추론 서버 CPU 이미지 빌드 → `ci/probe.py` 자동 검사 (CPU도 GPU와 같은 판정: 4회 · OK 2회) | [12](docs/12_서비스배포및운영보고서.md) |
 | 알림 | 추론 서버 다운 → Discord FIRING · RESOLVED 확인 | [10](docs/10_시스템모니터링및최적화보고서.md) |
 
 ## 5. 역할 및 개인 기여도
