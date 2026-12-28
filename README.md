@@ -1,7 +1,7 @@
 # MotionEval-EdgeCloud
 
 **VICON 모션캡처로 만든 전문가 기준 동작**과 **휴대폰 카메라로 찍은 내 동작**을 실시간으로 비교해, 운동 1회마다 **OK / NG / CHECK와 이유**를 알려 주는 시스템입니다.
-추론 서버는 Edge(Jetson) · Cloud(AWS G5) · PC 중 하나를 골라 붙이고, 웹 · DB · 비동기 저장은 Kubernetes에서 운영합니다.
+추론 서버는 PC(GPU) · Cloud(AWS EC2) · Edge(Jetson) 중 하나를 골라 붙이고, 웹 · DB · 비동기 저장은 Kubernetes에서 운영합니다.
 
 > 개인 프로젝트 (교과 15 · 1인 개발) · 2026.12
 
@@ -41,12 +41,13 @@
 |---|---|
 | AI | YOLO11n-pose (ultralytics), DTW 유사도, 규칙 판정 — 추가 학습 없음 |
 | 기준 데이터 | VICON GLB → 순기구학(FK) → COCO 17점, Three.js |
-| 추론 서버 | FastAPI · uvicorn (PC RTX 3060 / 향후 Jetson TensorRT · AWS G5) |
+| 추론 서버 | FastAPI · uvicorn (PC RTX 3060 · AWS EC2 `c7i-flex.large` CPU / 향후 Jetson TensorRT) |
 | 웹 · API | Django 5.2 · DRF, HTML/JS (캔버스 오버레이) |
 | DB · 비동기 | PostgreSQL 16, Redis 7, Celery 5.5 |
 | 장비 | IP Webcam(휴대폰) + OpenCV 캡처 에이전트, Raspberry Pi GPIO LED |
 | 모니터링 | Prometheus · Grafana · Discord 알림 |
-| 배포 | Docker, Kubernetes(minikube) — Deployment · StatefulSet · PVC · HPA |
+| 배포 | Docker, Kubernetes(minikube) — Deployment · StatefulSet · PVC · HPA, AWS EC2 |
+| CI/CD | GitHub Actions (빌드 · 자동 검사 · Artifact) → `deploy/watch.sh`로 EC2 자동 배포 |
 
 ## 4. 핵심 성능 및 개선 결과
 
@@ -61,6 +62,8 @@
 | 자동 확장 | HPA: 부하 15초 만에 Django 1 → 4 Pod, 부하 중지 5분 후 1 Pod. 확장 시 다음 병목은 PostgreSQL | [12](docs/12_서비스배포및운영보고서.md) |
 | 장애 복구 | Django Pod 강제 삭제 → 6초 만에 자동 복구, PostgreSQL Pod 삭제 → 데이터 유지, Celery Pod 삭제 → 2초 복구 (K8S-E) · 수동 확장 1→2→1 (K8S-F) | [12](docs/12_서비스배포및운영보고서.md) |
 | CI | push마다 GitHub Actions가 추론 서버 CPU 이미지 빌드 → `ci/probe.py` 자동 검사 (CPU도 GPU와 같은 판정: 4회 · OK 2회) | [12](docs/12_서비스배포및운영보고서.md) |
+| CD (AWS EC2) | push만으로 EC2 추론 서버 자동 교체 (push → 새 버전 실행 약 12분), 배포 실패 시 이전 버전 자동 복원 | [12](docs/12_서비스배포및운영보고서.md) |
+| Edge vs Cloud | AWS(시드니) 프레임 왕복 0.91초 → 원인은 CPU(78ms)가 아니라 **프레임마다 새 TCP 연결 × 거리** → 연결 재사용(OPT-5)으로 **0.30초 (처리량 3배)**, 판정은 PC와 같음 (4회 · OK 2회) | [10](docs/10_시스템모니터링및최적화보고서.md) |
 | 알림 | 추론 서버 다운 → Discord FIRING · RESOLVED 확인 | [10](docs/10_시스템모니터링및최적화보고서.md) |
 
 ## 5. 역할 및 개인 기여도
@@ -112,7 +115,18 @@ bash scripts/start_k8s.sh        # Ready 대기 + port-forward(8000 · 9101) + �
 
 추론 서버(ai)와 캡처 에이전트는 K8s 밖(PC)에서 6-1처럼 실행합니다. 자세한 내용: [12](docs/12_서비스배포및운영보고서.md)
 
-### 6-3. 평가 · 지표
+### 6-3. AWS EC2 추론 서버 (CI/CD)
+
+```bash
+cp deploy/ec2.env.example deploy/ec2.env       # EC2_IP · 키 파일 경로 (Git 제외)
+DIR=$(bash deploy/fetch.sh) && bash deploy/send.sh "$DIR"   # 수동 배포: CI 통과 이미지 → EC2
+bash deploy/watch.sh                           # 자동 배포: push → CI 성공 → EC2 교체
+bash deploy/set_ip.sh <새 IP>                  # EC2 재시작 후 IP 반영 (ec2.env · K8s)
+```
+
+자세한 내용: [deploy/README.md](deploy/README.md)
+
+### 6-4. 평가 · 지표
 
 ```bash
 python tools/eval_videos.py --split val --video-dir <영상 폴더>    # 판정 정확도 (val / test / trim)
