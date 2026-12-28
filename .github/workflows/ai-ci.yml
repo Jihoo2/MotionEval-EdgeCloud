@@ -1,5 +1,6 @@
 # 추론 서버(FastAPI) CI — 수업 14 STEP 4
-# 추론 관련 파일이 main에 push되면: 이미지 빌드 → 컨테이너 실행 → ci/probe.py 자동 검사 → 성공 시 이미지 보관
+# 추론 관련 파일이 main에 push되면: 이미지 빌드 → 컨테이너 실행 → ci/probe.py 자동 검사 → 성공 시 배포 파일 3개 보관
+# Artifact ai-<커밋> = image.tar.gz (이미지) · ai.env (EC2 환경변수) · tag.txt (버전) → STEP 5에서 EC2로 전송
 # 검사가 실패하면 이 작업이 실패(빨간 X)로 끝나고, 이후 배포(CD)는 진행하지 않는다.
 name: ai-ci
 
@@ -45,16 +46,21 @@ jobs:
         if: failure()
         run: docker logs --tail 200 "$CONTAINER" || true
 
-      - name: 7. 성공 시 이미지 압축
+      - name: 7. 성공 시 배포 파일 3개 만들기 (이미지 · 환경변수 · 버전)
         if: success()
-        run: docker save "$IMAGE" | gzip > motioneval-ai.tar.gz
+        run: |
+          mkdir -p bundle
+          docker save "$IMAGE" | gzip > bundle/image.tar.gz                     # 검사를 통과한 이미지
+          sed 's/^SERVER_NAME=.*/SERVER_NAME=aws/' ci/ai.env.example > bundle/ai.env  # EC2용 (서버 이름만 aws)
+          echo "${{ github.sha }}" > bundle/tag.txt                              # 배포 버전 = 커밋 번호
+          ls -lh bundle
 
-      - name: 8. 이미지를 GitHub Artifact로 보관 (3일)
+      - name: 8. 배포 파일을 GitHub Artifact로 보관 (3일)
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: motioneval-ai-${{ github.sha }}
-          path: motioneval-ai.tar.gz
+          name: ai-${{ github.sha }}
+          path: bundle/
           retention-days: 3
 
       - name: 9. 테스트 컨테이너 정리 (성공 · 실패 모두)
