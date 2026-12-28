@@ -28,7 +28,7 @@ fi
 
 echo "새 컨테이너 실행"
 docker run -d --name "$NAME" --restart unless-stopped \
-  --env-file "$DIR/ai.env" -p "$PORT:8001" "$IMAGE"
+  --env-file "$DIR/ai.env" -e APP_VERSION="$TAG" -p "$PORT:8001" "$IMAGE"
 
 if wait_ready; then
   docker rm -f "$NAME-old" 2>/dev/null || true

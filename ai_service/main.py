@@ -19,6 +19,7 @@ from session import append_frame, is_rep_done, new_session, save_rep
 
 STATE = {"model": None, "templates": {}, "sessions": {}}
 SERVER_NAME = os.getenv("SERVER_NAME", "local")  # 예: pc, jetson, aws-g5
+VERSION = os.getenv("APP_VERSION", "dev")[:7]  # 배포 버전 (커밋 앞 7자리). EC2 update.sh가 넣어 줌, 로컬은 dev
 MODEL_NAME = MODEL_TAG  # 예: yolo11n-pose.pt / yolo11n-pose.pt fp16 / yolo11n-pose.engine (TensorRT)
 
 
@@ -79,7 +80,7 @@ def latest_view(sess, keypoints=None):
 @app.get("/health")
 def health():
     """B1. 모델·템플릿 준비 상태."""
-    return {"ready": STATE["model"] is not None, "server": SERVER_NAME, "model": MODEL_NAME,
+    return {"ready": STATE["model"] is not None, "server": SERVER_NAME, "version": VERSION, "model": MODEL_NAME,
             "templates": {a: list(t) for a, t in STATE["templates"].items()}, "faults": FAULTS}
 
 
