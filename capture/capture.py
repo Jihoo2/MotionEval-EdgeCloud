@@ -13,6 +13,7 @@ import requests
 
 JPEG_QUALITY = 80
 SEND_WIDTH = 640  # 전송 전 가로 크기 (네트워크 부담 줄이기)
+HTTP = requests.Session()  # 연결 재사용 (OPT-5): 프레임마다 새 TCP 연결 → 원거리 서버에서 왕복 2~3회 추가
 POLL_S = 0.5  # 세션 확인 간격
 CHECK_EVERY_S = 1.0  # 스트리밍 중 세션이 끝났는지 확인하는 간격
 SKIPPED = object()  # 추론 서버가 503을 낸 프레임 (버리고 다음 프레임으로)
@@ -47,7 +48,7 @@ def send_frame(server, sid, jpg, prev_rtt_ms, seq):
     if prev_rtt_ms is not None:
         headers["X-Prev-Rtt-Ms"] = f"{prev_rtt_ms:.1f}"
     t0 = time.perf_counter()
-    res = requests.post(f"{server}/analyze/{sid}", data=jpg, headers=headers, timeout=10)
+    res = HTTP.post(f"{server}/analyze/{sid}", data=jpg, headers=headers, timeout=10)
     if res.status_code == 404:
         return None, None
     if res.status_code == 503:  # 추론 서버 일시 실패 (실험 D) → 이 프레임만 버리고 계속
@@ -67,7 +68,7 @@ def print_rep(rep):
 # ---------- 에이전트 모드 (B3 2단계) ----------
 def get_active_session(django):
     """Django에서 실행 중 세션을 가져온다. 없으면 None."""
-    res = requests.get(f"{django}/api/sessions/active/", timeout=3)
+    res = HTTP.get(f"{django}/api/sessions/active/", timeout=3)
     return res.json() if res.status_code == 200 else None
 
 
@@ -122,7 +123,7 @@ def run_agent(django):
 # ---------- 파일 테스트 모드 (B3 1단계) ----------
 def run_file(server, sid, video, action, fast):
     """영상 파일을 끝까지 보내고 회차 결과와 요약을 출력한다."""
-    requests.post(f"{server}/sessions/{sid}/start", json={"action": action}, timeout=5).raise_for_status()
+    HTTP.post(f"{server}/sessions/{sid}/start", json={"action": action}, timeout=5).raise_for_status()
     cap = open_source(video)
     if cap is None:
         raise SystemExit(f"영상을 열 수 없습니다: {video}")
@@ -140,8 +141,8 @@ def run_file(server, sid, video, action, fast):
         if not fast:  # 실제 카메라처럼 영상 FPS에 맞춰 보냄 (1회 길이 판단이 시간 기준이라 기본값)
             time.sleep(max(0.0, 1 / fps - (time.perf_counter() - t0)))
     cap.release()
-    s = requests.get(f"{server}/sessions/{sid}/summary", timeout=5).json()
-    requests.delete(f"{server}/sessions/{sid}", timeout=5)
+    s = HTTP.get(f"{server}/sessions/{sid}/summary", timeout=5).json()
+    HTTP.delete(f"{server}/sessions/{sid}", timeout=5)
     print(f"\n요약: {s['rep_count']}회 중 OK {s['ok_count']}회 | FPS {s['avg_fps']} | "
           f"판정시간 {s['avg_infer_ms']}ms | 지연 {s['avg_latency_ms']}ms | 서버 {s['server']}")
 

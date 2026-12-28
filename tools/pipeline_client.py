@@ -12,11 +12,12 @@ import requests
 
 JPEG_QUALITY = 80
 SEND_WIDTH = 640
+HTTP = requests.Session()  # 연결 재사용 (OPT-5): 프레임마다 새 TCP 연결 → 원거리 서버에서 왕복 2~3회 추가
 
 
 def get_json(url):
     """GET → (상태코드, JSON). 응답이 JSON이 아니면 None."""
-    res = requests.get(url, timeout=5)
+    res = HTTP.get(url, timeout=5)
     try:
         return res.status_code, res.json()
     except ValueError:
@@ -35,14 +36,14 @@ def server_url(django, name):
 def create_session(django, server, action, tag):
     """B3-2. Django에 세션을 만들고 ID를 반환한다. camera_url에는 도구 이름을 적어 화면 세션과 구분한다."""
     body = {"server": server, "action": action, "camera_url": f"tool:{tag}"}
-    res = requests.post(f"{django}/api/sessions/", json=body, timeout=5)
+    res = HTTP.post(f"{django}/api/sessions/", json=body, timeout=5)
     res.raise_for_status()
     return res.json()["id"]
 
 
 def start_ai(ai, sid, action):
     """B3-4. 추론 서버에 세션을 연다."""
-    requests.post(f"{ai}/sessions/{sid}/start", json={"action": action}, timeout=5).raise_for_status()
+    HTTP.post(f"{ai}/sessions/{sid}/start", json={"action": action}, timeout=5).raise_for_status()
 
 
 def encode_jpeg(frame):
@@ -59,7 +60,7 @@ def post_frame(ai, sid, jpg, prev_rtt_ms, seq):
     if prev_rtt_ms is not None:
         headers["X-Prev-Rtt-Ms"] = f"{prev_rtt_ms:.1f}"
     t0 = time.perf_counter()
-    res = requests.post(f"{ai}/analyze/{sid}", data=jpg, headers=headers, timeout=10)
+    res = HTTP.post(f"{ai}/analyze/{sid}", data=jpg, headers=headers, timeout=10)
     return res.status_code, (time.perf_counter() - t0) * 1000
 
 
@@ -86,7 +87,7 @@ def stream_video(ai, sid, video, max_s):
 
 def stop_session(django, sid):
     """B4-2. [중지] → 202(접수)를 기대한다. 상태코드를 반환한다."""
-    return requests.post(f"{django}/api/sessions/{sid}/stop/", timeout=5).status_code
+    return HTTP.post(f"{django}/api/sessions/{sid}/stop/", timeout=5).status_code
 
 
 def wait_saved(django, sid, stopped_at, timeout_s=60):
