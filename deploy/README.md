@@ -69,3 +69,14 @@ bash deploy/watch.sh                 # 켜 둔 채로 다른 터미널에서 ai_
 
 - 무료 플랜 크레딧(100달러) 안에서만 과금. **안 쓸 때는 인스턴스 「중지」** (중지하면 퍼블릭 IP가 바뀜 → `ec2.env` · ConfigMap 수정)
 - `ec2.env` · `*.pem`은 `.gitignore`에 등록됨. 캡처에 IP · 키가 보이지 않게
+
+
+## EC2를 다시 켰을 때 (공인 IP 변경)
+
+중지 → 시작하면 공인 IP가 바뀐다. 콘솔에서 새 **퍼블릭 IPv4 주소**를 확인한 뒤:
+
+```bash
+bash deploy/set_ip.sh <새 IP>
+```
+
+`ec2.env`, K8s ConfigMap(`aws=`), django · celery 재시작, `/health` 확인까지 한 번에 한다. 컨테이너는 `--restart unless-stopped`라 EC2가 켜지면 자동 실행된다.
