@@ -22,7 +22,7 @@
 | B1 | 추론 서버 선택 | PC / Jetson / AWS 중 선택, 연결 상태·모델 이름 표시 |
 | B2 | 기준 동작 재생 | 선택한 동작의 VICON 기준 동작을 3D(Three.js)로 반복 재생 |
 | B3 | 실시간 분석 | IP Webcam 영상 → 관절선 표시, 회차가 끝날 때마다 OK/NG/CHECK · 점수 · 이유 |
-| B4 | 저장 · 장비 연동 | 중지하면 Celery가 회차 결과·대표 프레임을 저장, 라즈베리파이 LED 신호 |
+| B4 | 저장 · 장비 연동 | 중지하면 Celery가 회차 결과·대표 프레임을 저장 / 운동 중 회차마다 **라즈베리파이에 자세 알림** |
 | B5 | 이력 · 통계 · NG 리뷰 | 서버·모델별 FPS·판정시간 비교, NG 회차의 내 자세와 기준 자세를 나란히 비교 |
 
 | 실시간 분석 · NG 리뷰 | 모니터링 (Grafana) |
@@ -44,7 +44,7 @@
 | 추론 서버 | FastAPI · uvicorn (PC RTX 3060 · AWS EC2 `c7i-flex.large` CPU / 향후 Jetson TensorRT) |
 | 웹 · API | Django 5.2 · DRF, HTML/JS (캔버스 오버레이) |
 | DB · 비동기 | PostgreSQL 16, Redis 7, Celery 5.5 |
-| 장비 | IP Webcam(휴대폰) + OpenCV 캡처 에이전트, Raspberry Pi GPIO LED |
+| 장비 | IP Webcam(휴대폰) + OpenCV 캡처 에이전트, Raspberry Pi 자세 알림 (SSH 터널, 회차별 OK·자세 오류·판정 보류) |
 | 모니터링 | Prometheus · Grafana · Discord 알림 |
 | 배포 | Docker, Kubernetes(minikube) — Deployment · StatefulSet · PVC · HPA, AWS EC2 |
 | CI/CD | GitHub Actions (빌드 · 자동 검사 · Artifact) → `deploy/watch.sh`로 EC2 자동 배포 |
@@ -65,6 +65,7 @@
 | CD (AWS EC2) | push만으로 EC2 추론 서버 자동 교체 (push → 새 버전 실행 약 12분), 배포 실패 시 이전 버전 자동 복원 | [12](docs/12_서비스배포및운영보고서.md) |
 | Edge vs Cloud | AWS(시드니) 프레임 왕복 0.91초 → 원인은 CPU(78ms)가 아니라 **프레임마다 새 TCP 연결 × 거리** → 연결 재사용(OPT-5)으로 **0.30초 (처리량 3배)**, 판정은 PC와 같음 (4회 · OK 2회) | [10](docs/10_시스템모니터링및최적화보고서.md) |
 | 알림 | 추론 서버 다운 → Discord FIRING · RESOLVED 확인 | [10](docs/10_시스템모니터링및최적화보고서.md) |
+| 장비 연동 | 운동 중 회차마다 Raspberry Pi에 판정 알림 (자세 오류 빨강 · 이유 표시), PC 판정과 4회 · OK 2회 일치 | [11](docs/11_EdgeAI및장비연동보고서.md) |
 
 ## 5. 역할 및 개인 기여도
 
@@ -75,7 +76,7 @@
 | 기준 데이터 | VICON GLB 순기구학 · COCO 매핑 · 방향별 2D 투영 (Maya 3D 강사 경력의 리깅 지식 활용) |
 | AI 판정 | 회차 분할, DTW 유사도, 학습 없는 동작 인식, 규칙·CHECK 판정 설계 |
 | 평가 | val/test 분리, 판정 실행 **전에** 정답표 커밋, 테스트 1회 실행, 원인 분석 (실패 결과도 그대로 기록) |
-| 서비스 | FastAPI 추론 서버, Django·DRF·Celery 파이프라인, 화면 2개, 캡처 에이전트, LED 서버 |
+| 서비스 | FastAPI 추론 서버, Django·DRF·Celery 파이프라인, 화면 2개, 캡처 에이전트, Raspberry Pi 알림 |
 | 운영 | Prometheus·Grafana 지표 설계, Discord 알림, Docker 이미지, K8s 매니페스트·HPA·장애 복구 검증 |
 | 문제 해결 예 | 관절선이 영상보다 늦게 보임 → 분석한 프레임 자체를 화면에 표시 / K8s 자동 환경변수(`CELERY_METRICS_PORT`) 충돌 → `enableServiceLinks: false` |
 
@@ -149,7 +150,7 @@ python tools/load_test.py --label A --runs 1 --video <영상> --action A008   # 
 | 08 | [AI 모델 개발 계획 및 설계서](docs/08_AI모델개발계획및설계서.md) — 판정 구조, 데이터 분할, 실험계획 | ✅ |
 | 09 | [AI 실험 및 성능 개선 보고서](docs/09_AI실험및성능개선보고서.md) | ✅ |
 | 10 | [시스템 모니터링 및 최적화 보고서](docs/10_시스템모니터링및최적화보고서.md) | ✅ |
-| 11 | Edge AI 및 장비 연동 보고서 — [Jetson 배포 안내](edge/JETSON.md) | 진행 예정 |
+| 11 | [Edge AI 및 장비 연동 보고서](docs/11_EdgeAI및장비연동보고서.md) — Raspberry Pi 자세 알림 (Jetson은 3D_simul에서 수행) | ✅ |
 | 12 | [서비스 배포 및 운영 보고서](docs/12_서비스배포및운영보고서.md) | ✅ |
 
 ## 폴더 구조
@@ -159,7 +160,7 @@ MotionEval-EdgeCloud/
 ├── ai_service/   # FastAPI 추론 서버 (pose → angles → session → similarity · classify → judge, metrics)
 ├── backend/      # Django · DRF · Celery · 화면 (templates, static/js), Dockerfile
 ├── capture/      # IP Webcam · 영상 파일 → 추론 서버 전송
-├── edge/         # Raspberry Pi LED 서버, Jetson 배포 안내
+├── edge/         # Raspberry Pi 자세 알림(rpi_alert), Jetson 배포 안내
 ├── tools/        # GLB → 기준 JSON, 가짜 IP Webcam, 일괄 평가, Prometheus 지표 추출, smoke test, 실험 A~D
 ├── reference/    # 기준 동작 JSON
 ├── configs/      # 평가 정답표 (val · test · trim)

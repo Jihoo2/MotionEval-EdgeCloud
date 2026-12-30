@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MotionEval · Pi 자세 알림</title>
+<style>
+  body { margin: 0; font-family: sans-serif; background: #111827; color: #f9fafb; height: 100vh; display: flex; flex-direction: column; }
+  #panel { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: background .2s; }
+  #title { font-size: 7vw; font-weight: 700; }
+  #reasons { font-size: 3vw; margin-top: 2vh; text-align: center; line-height: 1.5; }
+  .idle { background: #374151; } .ok { background: #15803d; } .ng { background: #b91c1c; }
+  .check { background: #ca8a04; } .error { background: #4b5563; }
+  .flash { animation: flash .4s 3; } @keyframes flash { 50% { opacity: .3; } }
+  #bar { display: flex; gap: 8px; padding: 12px; background: #1f2937; font-size: 18px; align-items: center; }
+  .chip { padding: 4px 10px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="panel" class="idle"><div id="title">연결 중</div><div id="reasons"></div></div>
+<div id="bar"><span id="session">세션 -</span><span id="history"></span></div>
+<script>
+  let lastRep = null;
+  function render(s) {
+    const panel = document.getElementById("panel");
+    panel.className = s.level;
+    document.getElementById("title").textContent = s.title;
+    document.getElementById("reasons").innerHTML = s.reasons.map(r => "· " + r).join("<br>");
+    document.getElementById("session").textContent = s.session ? `세션 #${s.session}` : "세션 -";
+    document.getElementById("history").innerHTML = s.history
+      .map(h => `<span class="chip ${h.level}">${h.rep_no}회</span>`).join("");
+    const top = s.history[0] ? s.history[0].rep_no : null;
+    if (top !== lastRep && s.level !== "ok" && top !== null) {
+      panel.classList.add("flash"); setTimeout(() => panel.classList.remove("flash"), 1300);
+    }
+    lastRep = top;
+  }
+  async function poll() {
+    try { render(await (await fetch("/state")).json()); }
+    catch (e) { render({level: "error", title: "Pi 서버 연결 끊김", reasons: [], history: [], session: null}); }
+  }
+  setInterval(poll, 500); poll();
+</script>
+</body>
+</html>
