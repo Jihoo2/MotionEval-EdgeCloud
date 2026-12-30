@@ -13,6 +13,8 @@ for d in redis django celery; do
   kubectl -n $NS rollout status deployment/$d --timeout=300s
 done
 kubectl -n $NS rollout status statefulset/postgres --timeout=300s
+# 재시작 직후에는 rollout이 이미 끝난 것으로 나오므로 Pod 준비(Ready)를 따로 기다린다
+kubectl -n $NS wait --for=condition=Ready pod --all --timeout=300s
 
 mkdir -p $LOG
 pkill -f "while true; do kubectl -n $NS port-forward" || true   # 재연결 반복문 먼저
