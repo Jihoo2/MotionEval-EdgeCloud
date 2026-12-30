@@ -116,6 +116,14 @@ bash scripts/start_k8s.sh        # Ready 대기 + port-forward(8000 · 9101) + �
 
 추론 서버(ai)와 캡처 에이전트는 K8s 밖(PC)에서 6-1처럼 실행합니다. 자세한 내용: [12](docs/12_서비스배포및운영보고서.md)
 
+### 시연 한 번에 켜기 · 끄기
+
+```bash
+bash scripts/start_all.sh    # K8s + 추론 서버 + Raspberry Pi 알림 (백그라운드)
+bash scripts/stop_all.sh
+```
+Pi 최초 설정(SSH 키 · `edge/pi.env`): [edge/rpi_alert/README.md](edge/rpi_alert/README.md)
+
 ### 6-3. AWS EC2 추론 서버 (CI/CD)
 
 ```bash

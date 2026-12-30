@@ -17,3 +17,6 @@ test_videos/
 # EC2 배포 (수업 14) — 접속 정보·키 파일은 절대 커밋 금지
 deploy/ec2.env
 *.pem
+
+# Raspberry Pi 접속 정보 (수업 16)
+edge/pi.env

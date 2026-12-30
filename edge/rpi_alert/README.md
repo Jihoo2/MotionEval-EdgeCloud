@@ -20,7 +20,27 @@ Pi는 PC에서 결과를 **가져오기만(pull)** 한다 → PC 코드 수정 �
 
 파이썬 기본 라이브러리만 사용 (Pi에서 `pip install` 불필요).
 
-## 실행 순서
+## 한 번에 켜기 (추천)
+
+터미널 4~5개를 띄우는 대신, 추론 서버 · 터널 · Pi 알림을 백그라운드로 실행한다.
+
+**처음 1번만 — 비밀번호 없이 접속 (SSH 키)**
+```bash
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519     # 이미 있으면 덮어쓰지 말고 n
+ssh-copy-id jihoo-22@192.168.40.191                  # Pi 비밀번호 1번 입력
+ssh -o BatchMode=yes jihoo-22@192.168.40.191 hostname   # 비밀번호 없이 jihoo-22가 나오면 성공
+cp edge/pi.env.example edge/pi.env                   # Pi IP가 바뀌면 이 파일만 수정
+ssh jihoo-22@192.168.40.191 mkdir -p rpi_alert
+```
+
+**매번**
+```bash
+bash scripts/start_all.sh    # K8s → 추론 서버 → 터널 → Pi 알림 (Pi가 없으면 Pi만 건너뜀)
+bash scripts/stop_all.sh     # 전부 끄기
+```
+브라우저 `http://localhost:18080`, 로그는 PC `/tmp/motioneval/ai.log` · Pi `~/rpi_alert/app.log`.
+
+## 실행 순서 (터미널을 따로 띄워 볼 때)
 
 **① PC · WSL 터미널 A** — K8s · 추론 서버 켜기
 ```bash
